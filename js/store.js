@@ -7,8 +7,9 @@
 // =========================================================================
 (function () {
   const cfg = window.APP_CONFIG || {};
-  const SESSION_KEY = 'glavnaya_detal_session_v2';
-  const TOKEN_KEY = 'glavnaya_detal_token_v1';
+  const NS = cfg.storageNamespace || 'glavnaya_detal'; // у тестовой копии свои данные
+  const SESSION_KEY = NS + '_session_v2';
+  const TOKEN_KEY = NS + '_token_v1';
 
   // ---------------------------------------------------------------------
   // SHA-256 (WebCrypto, с запасной реализацией на JS для file:// и старых браузеров)
@@ -88,7 +89,7 @@
   // ---------------------------------------------------------------------
   function openDb() {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open('glavnaya_detal', 2);
+      const req = indexedDB.open(NS, 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('orders')) db.createObjectStore('orders', { keyPath: 'id' });

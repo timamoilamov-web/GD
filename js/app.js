@@ -467,9 +467,10 @@ const LEGACY_ORDERS_KEY = 'autocheck_dvi_orders_v1';
 const LEGACY_STAFF_KEY = 'glavnaya_detal_staff_v1';
 const LEGACY_SESSION_KEY = 'glavnaya_detal_session_v1';
 const LEGACY_SEED_IDS = ['ORD-1042', 'ORD-1043', 'ORD-1039'];
-const PIN_LOCK_KEY = 'glavnaya_detal_pin_lock_v1';
+const PIN_LOCK_KEY = (CFG.storageNamespace || 'glavnaya_detal') + '_pin_lock_v1';
 
 async function migrateLegacyLocalData() {
+  if (CFG.isTest) return; // старые данные переносятся только в боевую версию
   if (Store.mode !== 'local') return;
   try {
     const rawStaff = localStorage.getItem(LEGACY_STAFF_KEY);
@@ -932,7 +933,7 @@ function renderLogin() {
         </div>
       </div>
       ${DEMO ? renderDemoPins() : '<p class="text-center text-[10px] text-slate-600">Забыли PIN? Обратитесь к администратору техцентра.</p>'}
-      ${isStandalone() ? '' : `<button onclick="installApp()" class="mt-4 w-full h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs">📲 Установить на телефон</button>`}
+      ${isStandalone() || CFG.isTest ? '' : `<button onclick="installApp()" class="mt-4 w-full h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs">📲 Установить на телефон</button>`}
     </div>`;
 }
 
@@ -4383,7 +4384,7 @@ function render() {
 // Chrome/Android сам показывает предложение редко и один раз — поэтому своя кнопка.
 // iPhone (Safari) не предлагает установку никогда — показываем инструкцию.
 // -------------------------------------------------------------------------
-const INSTALL_HIDE_KEY = 'glavnaya_detal_install_hidden_v1';
+const INSTALL_HIDE_KEY = (CFG.storageNamespace || 'glavnaya_detal') + '_install_hidden_v1';
 let deferredInstallPrompt = null;
 
 function isStandalone() {
@@ -4401,7 +4402,7 @@ function installPlatform() {
 }
 
 function installBannerHtml() {
-  if (isStandalone() || localStorage.getItem(INSTALL_HIDE_KEY)) return '';
+  if (CFG.isTest || isStandalone() || localStorage.getItem(INSTALL_HIDE_KEY)) return '';
   return `<div class="flex items-center gap-3 bg-gradient-to-r from-blue-600/20 to-slate-900 border border-blue-500/40 rounded-2xl p-3">
     <div class="text-2xl shrink-0">📲</div>
     <div class="min-w-0 flex-1">
@@ -4530,6 +4531,15 @@ function registerServiceWorker() {
 }
 
 async function boot() {
+  if (CFG.isTest) {
+    document.title = '[ТЕСТ] ' + document.title;
+    const bar = document.createElement('div');
+    bar.textContent = 'ТЕСТОВАЯ ВЕРСИЯ · данные отдельно от боевой';
+    bar.style.cssText = 'background:repeating-linear-gradient(45deg,#7c3aed,#7c3aed 12px,#6d28d9 12px,#6d28d9 24px);color:#fff;font:800 11px/1 RotondaC,Nunito,sans-serif;letter-spacing:.08em;text-align:center;padding:6px 8px;';
+    document.getElementById('app-shell').prepend(bar);
+    // Фиолетовая линия под шапкой остаётся видна при прокрутке
+    document.getElementById('app-header').style.borderBottom = '3px solid #7c3aed';
+  }
   if (!DEMO) document.getElementById('zone-demo-photo-btn')?.remove();
   try {
     await Store.init();

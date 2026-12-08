@@ -1,6 +1,6 @@
 // Service Worker «ГЛАВНАЯ ДЕТАЛЬ»: офлайн-работа и уведомления.
 // При каждом обновлении файлов на хостинге увеличивайте CACHE_VERSION.
-const CACHE_VERSION = 'gd-v6';
+const CACHE_VERSION = 'gd-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -27,15 +27,20 @@ const ASSETS = [
   './fonts/nunito-latin-800-normal.woff2',
 ];
 
+// Боевая (/GD/) и тестовая (/GD/test/) копии живут на одном домене — у каждой свой кэш
+const SCOPE = self.registration.scope;
+const IS_TEST_SCOPE = /\/test\/$/.test(SCOPE);
+const CACHE_NAME = `${CACHE_VERSION}|${SCOPE}`;
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && (k.endsWith('|' + SCOPE) || !k.includes('|'))).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -46,12 +51,14 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
+  // Боевой воркер не трогает тестовую копию
+  if (!IS_TEST_SCOPE && url.href.startsWith(SCOPE + 'test/')) return;
   event.respondWith(
     fetch(req)
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
         return res;
       })

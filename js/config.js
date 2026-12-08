@@ -54,3 +54,8 @@ window.APP_CONFIG = {
   pinMaxAttempts: 5,
   pinLockSeconds: 60,
 };
+
+// Тестовая копия приложения открывается по адресу .../test/ (ветка temp).
+// Её данные хранятся отдельно от боевой, сверху показывается плашка «ТЕСТОВАЯ ВЕРСИЯ». Не править.
+window.APP_CONFIG.isTest = /\/test(\/|$)/.test(location.pathname);
+window.APP_CONFIG.storageNamespace = window.APP_CONFIG.isTest ? 'glavnaya_detal_test' : 'glavnaya_detal';
