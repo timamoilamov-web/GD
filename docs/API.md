@@ -63,6 +63,42 @@ PIN хранить как хеш (bcrypt/argon2). Нельзя удалить и
 **Push на телефон директора.** Приложение раз в 30 секунд опрашивает `/api/events` и показывает системное уведомление. Чтобы уведомления приходили и при закрытом приложении, нужен Web Push (VAPID):
 `POST /api/push/subscribe` с `PushSubscription` от браузера. Сервер шлёт push `{title, body, orderId, tag}`. Обработчик уже есть в `sw.js`. Кому слать: роли `director` и `admin`; `edit_requested` — только `admin`.
 
+## Модули «Команда» (график, табель, задачи, посты, зарплата)
+
+Универсальное хранилище записей. Вид записи (`kind`) и `id` вместе уникальны.
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/records/:kind` | все записи вида |
+| POST | `/records/:kind` | создать (сервер выдаёт `id`) |
+| PUT | `/records/:kind/:id` | создать или заменить запись с этим `id` |
+| DELETE | `/records/:kind/:id` | удалить |
+| GET | `/settings/:key` | `{ value }` или 404 |
+| PUT | `/settings/:key` | тело `{ value }` |
+
+Виды записей:
+
+| kind | id | Содержимое |
+|---|---|---|
+| `profile` | staffId | телефон, дата приёма, `schedule {pattern, anchor, start, end}`, `pay {type, salary, shiftRate, hourly, percent}`, `docs [{name, until}]` |
+| `schedule` | `YYYY-MM` | `status` (`draft`/`published`), `cells {staffId: {день: код}}` — только ручные отличия от шаблона. Коды: W смена, O выходной, V отпуск, S больничный, D отгул |
+| `attendance` | `staffId_YYYY-MM-DD` | `in`, `out` (ISO), `source` (`app`/`qr`/`manual`), `note`, `editedBy` |
+| `task` | — | `title, details, assigneeId, createdById, due, priority, repeat, orderId, status (open/done/cancelled), doneAt, doneById, doneComment, donePhoto` |
+| `request` | — | `kind (off/cover), staffId, withId, from, to, code, comment, status (awaiting_colleague/pending/approved/rejected), decidedBy` |
+| `post` | id поста | `orderId, mechanicId, since` |
+| `payadj` | — | `staffId, month, type (bonus/fine/advance), amount, comment, byId` |
+| `output` | `staffId_YYYY-MM` | `amount` — выработка для процента (позже — из 1С) |
+| `payroll` | `YYYY-MM` | `closed` — месяц закрыт |
+
+Настройки (`/settings/team`): `minStaff {role: число}`, `posts [{id, name}]`, `lateGraceMin`.
+
+Что сервер обязан проверять:
+- зарплату (`profile.pay`, `payadj`, `output`, `payroll`) видят и меняют только `admin` и `director`; сотрудник получает только свои записи;
+- в закрытом месяце (`payroll.closed`) изменения `payadj` и `output` запрещены;
+- отметку `attendance` сотрудник может создать только для себя и только на сегодня; время ставит сервер, а не телефон. В боевой версии — по QR-коду или из офисной сети;
+- исправлять чужие отметки могут только `admin` и `director`, с обязательной причиной (`note`);
+- график (`schedule`) меняют только `admin` и `director`; черновик (`draft`) остальным не отдаётся.
+
 ## Резервная копия и перенос
 
 | Метод | Путь | Описание |
