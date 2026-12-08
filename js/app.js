@@ -936,6 +936,7 @@ function renderLogin() {
         </div>
       </div>
       ${DEMO ? renderDemoPins() : '<p class="text-center text-[10px] text-slate-600">Забыли PIN? Обратитесь к администратору техцентра.</p>'}
+      <p class="text-center text-[10px] text-slate-600 mt-3">Версия ${esc(CFG.appVersion || '')}</p>
       ${isStandalone() || CFG.isTest ? '' : `<button onclick="installApp()" class="mt-4 w-full h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs">📲 Установить на телефон</button>`}
     </div>`;
 }

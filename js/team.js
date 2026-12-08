@@ -1544,6 +1544,7 @@ function renderMore() {
     ${isAdmin() ? item('⚙️', 'Админ-панель', 'сотрудники, PIN, запросы на правку, данные', "navigateTo('admin')", pendingEditRequests().length || '') : ''}
     ${item('🔑', 'Сменить PIN-код', '', "navigateTo('changepin')")}
     ${item('🔒', 'Завершить сеанс', 'выйти и передать телефон', 'logoutStaff()')}
+    <div class="text-center text-[10px] text-slate-600 pt-2">Версия ${esc(CFG.appVersion || '')}${CFG.isTest ? ' · тестовая' : ''}</div>
   </div>`;
 }
 
