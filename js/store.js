@@ -89,13 +89,18 @@
   // ---------------------------------------------------------------------
   function openDb() {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(NS, 2);
+      const req = indexedDB.open(NS, 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('orders')) db.createObjectStore('orders', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
         // Журнал событий: приняли / выдали / запросы на изменение / правки актов
         if (!db.objectStoreNames.contains('events')) db.createObjectStore('events', { keyPath: 'id' });
+        // Записи модулей «Команда»: график, табель, задачи, посты, зарплата, профили (поле kind)
+        if (!db.objectStoreNames.contains('records')) {
+          const st = db.createObjectStore('records', { keyPath: 'id' });
+          st.createIndex('kind', 'kind');
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -258,11 +263,42 @@
       }
     },
 
+    // ----- Записи модулей «Команда» -----
+    // id уникален в пределах вида записи; в базе хранится как «вид:id»
+    async listRecords(kind) {
+      const rows = await idb(this.db, 'records', 'readonly', (s) => s.index('kind').getAll(kind));
+      return (rows || []).map((r) => r.data);
+    },
+    async saveRecord(kind, rec) {
+      const data = { ...rec, id: rec.id || randomId(kind.slice(0, 3) + '_'), updatedAt: new Date().toISOString() };
+      await idb(this.db, 'records', 'readwrite', (s) => s.put({ id: `${kind}:${data.id}`, kind, data }));
+      return data;
+    },
+    async deleteRecord(kind, id) {
+      await idb(this.db, 'records', 'readwrite', (s) => s.delete(`${kind}:${id}`));
+    },
+    async getSetting(key, fallback = null) {
+      return this._kvGet('setting:' + key, fallback);
+    },
+    async setSetting(key, value) {
+      await this._kvSet('setting:' + key, value);
+      return value;
+    },
+    async _allRecords() {
+      return (await idb(this.db, 'records', 'readonly', (s) => s.getAll())) || [];
+    },
+    async _allSettings() {
+      const rows = (await idb(this.db, 'kv', 'readonly', (s) => s.getAll())) || [];
+      return Object.fromEntries(rows.filter((r) => r.key.startsWith('setting:')).map((r) => [r.key.slice(8), r.value]));
+    },
+
     // ----- Резервная копия / перенос на сервер -----
     async exportAll() {
       return {
         format: 'glavnaya-detal-backup',
-        version: 2,
+        version: 3,
+        records: (await this._allRecords()).map((r) => ({ kind: r.kind, data: r.data })),
+        settings: await this._allSettings(),
         exportedAt: new Date().toISOString(),
         actSeq: Number(await this._kvGet('actSeq', 0)),
         staff: await this._rawStaff(),
@@ -289,12 +325,16 @@
       for (const e of data.events || []) {
         await idb(this.db, 'events', 'readwrite', (s) => s.put(e));
       }
+      for (const r of data.records || []) {
+        if (r && r.kind && r.data && r.data.id) await this.saveRecord(r.kind, r.data);
+      }
+      for (const [k, v] of Object.entries(data.settings || {})) await this.setSetting(k, v);
       return { staff: (data.staff || []).length, orders: (data.orders || []).length };
     },
 
     // Полная очистка базы на устройстве (используется для сброса демо-данных)
     async clearAll() {
-      for (const name of ['orders', 'kv', 'events']) {
+      for (const name of ['orders', 'kv', 'events', 'records']) {
         await idb(this.db, name, 'readwrite', (s) => s.clear());
       }
       localStorage.removeItem(SESSION_KEY);
@@ -396,6 +436,17 @@
     async markEventsRead(userId, ids) { return this._req('POST', '/events/read', { ids }); },
     async exportAll() { return this._req('GET', '/export'); },
     async importAll(data) { return this._req('POST', '/import', data); },
+    async listRecords(kind) { return this._req('GET', `/records/${encodeURIComponent(kind)}`); },
+    async saveRecord(kind, rec) {
+      return rec.id
+        ? this._req('PUT', `/records/${encodeURIComponent(kind)}/${encodeURIComponent(rec.id)}`, rec)
+        : this._req('POST', `/records/${encodeURIComponent(kind)}`, rec);
+    },
+    async deleteRecord(kind, id) { return this._req('DELETE', `/records/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`); },
+    async getSetting(key, fallback = null) {
+      try { const r = await this._req('GET', `/settings/${encodeURIComponent(key)}`); return r == null ? fallback : r.value; } catch (e) { return fallback; }
+    },
+    async setSetting(key, value) { await this._req('PUT', `/settings/${encodeURIComponent(key)}`, { value }); return value; },
     async storageInfo() { return null; },
     async clearAll() { throw new Error('NOT_SUPPORTED'); },
   };

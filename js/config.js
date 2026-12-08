@@ -16,6 +16,11 @@ window.APP_CONFIG = {
     { id: 'stf_2', name: 'Дмитрий К.', position: 'Мастер-приемщик', role: 'advisor', pin: '2222' },
     { id: 'stf_3', name: 'Руслан А.', position: 'Мастер-приемщик', role: 'advisor', pin: '3333' },
     { id: 'stf_4', name: 'Сергей В.', position: 'Контролер ОТК / Выдача', role: 'advisor', pin: '4444' },
+    { id: 'stf_m1', name: 'Иван П.', position: 'Механик-моторист', role: 'mechanic', pin: '6666' },
+    { id: 'stf_m2', name: 'Олег С.', position: 'Механик', role: 'mechanic', pin: '7777' },
+    { id: 'stf_m3', name: 'Артур Г.', position: 'Автоэлектрик', role: 'mechanic', pin: '8888' },
+    { id: 'stf_m4', name: 'Николай Б.', position: 'Шиномонтажник', role: 'mechanic', pin: '9999' },
+    { id: 'stf_w1', name: 'Тимур Х.', position: 'Мойщик / перегонщик', role: 'staff', pin: '1212' },
   ],
 
   // Где хранятся данные:

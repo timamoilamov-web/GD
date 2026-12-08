@@ -70,6 +70,30 @@
       <div class="p-8 text-center text-sm text-slate-400">Загрузка…</div>
     </main>
 
+    <!-- НИЖНЕЕ МЕНЮ РАЗДЕЛОВ (js/team.js → updateTabBar) -->
+    <nav id="tab-bar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] h-[60px] bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-30 flex no-print" style="padding-bottom: env(safe-area-inset-bottom);">
+        <button data-tab="dashboard" onclick="goTab('dashboard')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16h14M6.5 16l1.4-5.2A2 2 0 0 1 9.8 9.3h4.4a2 2 0 0 1 1.9 1.5L17.5 16"/><path d="M4 16v2.5a.5.5 0 0 0 .5.5H6a.5.5 0 0 0 .5-.5V18h11v.5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5V16l-1-1.5"/><circle cx="7.5" cy="16" r=".6"/><circle cx="16.5" cy="16" r=".6"/></svg>
+          <span class="text-[10px] font-bold">Авто</span>
+        </button>
+        <button data-tab="schedule" onclick="goTab('schedule')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13h2M14 13h2M8 16.5h2"/></svg>
+          <span class="text-[10px] font-bold">График</span><span id="tab-badge-schedule" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">!</span>
+        </button>
+        <button data-tab="tasks" onclick="goTab('tasks')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          <span class="text-[10px] font-bold">Задачи</span><span id="tab-badge-tasks" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center"></span>
+        </button>
+        <button data-tab="posts" onclick="goTab('posts')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg>
+          <span class="text-[10px] font-bold">Посты</span>
+        </button>
+        <button data-tab="more" onclick="goTab('more')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>
+          <span class="text-[10px] font-bold">Ещё</span><span id="tab-badge-more" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">!</span>
+        </button>
+    </nav>
+
     <!-- ПЛАВАЮЩАЯ НИЖНЯЯ КНОПКА НА ГЛАВНОМ ЭКРАНЕ -->
     <div id="bottom-cta-bar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] p-4 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent z-20 no-print">
       <button onclick="startNewCheckIn()" class="w-full h-14 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] transition-all text-slate-950 font-extrabold text-base shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2.5">
@@ -132,6 +156,8 @@
             <label class="block text-xs text-slate-400 mb-1">Права доступа *</label>
             <select id="staff-input-role" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
               <option value="advisor">Приемщик — приёмка и выдача авто</option>
+              <option value="mechanic">Механик — посты, задачи, свой график и зарплата</option>
+              <option value="staff">Сотрудник — задачи, свой график и зарплата</option>
               <option value="director">Директор — лента событий и работа мастеров (просмотр)</option>
               <option value="admin">Администратор — всё + сотрудники и одобрение правок</option>
             </select>
@@ -217,5 +243,6 @@
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/team.js"></script>
 </body>
 </html>

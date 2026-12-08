@@ -684,6 +684,7 @@ async function seedDemoData() {
     ev('checkout_done', orders[2], 'stf_4', 0.5 * H, '+3 км • без подписи'),
   ];
   await Store.importAll({ format: 'glavnaya-detal-backup', version: 2, actSeq: 4, staff: [], orders, events });
+  if (typeof ensureTeamDemo === 'function') await ensureTeamDemo();
 }
 
 async function resetDemoData() {
@@ -715,6 +716,7 @@ async function reloadData() {
     state.events = [];
   }
   state.events.forEach((e) => state.knownEventIds.add(e.id));
+  if (typeof loadTeam === 'function') await loadTeam();
 }
 
 // -------------------------------------------------------------------------
@@ -781,6 +783,7 @@ function updateHeaderUser() {
   const pending = isAdmin() ? pendingEditRequests().length : 0;
   adminBadge.textContent = String(pending);
   adminBadge.classList.toggle('hidden', pending === 0);
+  if (typeof updateTabBar === 'function') updateTabBar();
 }
 
 function openProfileMenuModal() {
@@ -1028,7 +1031,7 @@ async function verifyPinCode(pin) {
     return;
   }
   showToast(`Добро пожаловать, ${user.name}!`, user.role === 'admin' ? '👑' : '👷');
-  navigateTo('dashboard');
+  navigateTo(typeof homeViewFor === 'function' ? homeViewFor(user) : 'dashboard');
 }
 
 function renderChangePin() {
@@ -1816,6 +1819,7 @@ function renderDashboard() {
     <div class="p-4 space-y-4">
       ${DEMO ? `<div class="text-[10px] font-bold text-center text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl py-1.5">ДЕМО-РЕЖИМ • данные вымышленные</div>` : ''}
       ${installBannerHtml()}
+      ${typeof myShiftCardHtml === 'function' ? myShiftCardHtml() : ''}
       ${
         canSupervise()
           ? `<div class="grid ${isAdmin() ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
@@ -4365,8 +4369,10 @@ function render() {
   else if (state.view === 'checkout') html = renderCheckOut();
   else if (state.view === 'edit') html = renderEditAct();
   else if (state.view === 'report') html = renderReport();
+  else if (typeof TEAM_VIEWS !== 'undefined' && TEAM_VIEWS.includes(state.view)) html = renderTeamView(state.view);
   else html = renderDashboard();
   container.innerHTML = html;
+  if (typeof updateTabBar === 'function') updateTabBar();
 
   if (state.view === 'checkin') setTimeout(() => initSignatureCanvas('signature-canvas', () => state.draftCheckIn), 0);
   if (state.view === 'checkout') setTimeout(() => initSignatureCanvas('checkout-signature-canvas', () => state.draftCheckOut), 0);
@@ -4549,6 +4555,11 @@ async function boot() {
       await seedDemoData();
       state.staff = await Store.listStaff();
     }
+    // Демо модулей «Команда» для уже открывавшихся устройств: новые сотрудники и данные
+    if (DEMO && typeof ensureTeamDemo === 'function') {
+      await ensureTeamDemo();
+      state.staff = await Store.listStaff();
+    }
     state.currentUser = await Store.restoreSession();
     if (state.currentUser) await reloadData();
   } catch (e) {
@@ -4558,7 +4569,7 @@ async function boot() {
   }
 
   if (!state.currentUser) navigateTo(state.staff.length ? 'login' : 'setup');
-  else navigateTo(state.currentUser.mustChangePin ? 'changepin' : 'dashboard');
+  else navigateTo(state.currentUser.mustChangePin ? 'changepin' : typeof homeViewFor === 'function' ? homeViewFor(state.currentUser) : 'dashboard');
 
   // Открытие акта по ссылке из уведомления: index.html#order=<id>
   const m = location.hash.match(/order=([^&]+)/);

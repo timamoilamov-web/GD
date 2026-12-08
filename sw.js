@@ -1,6 +1,6 @@
 // Service Worker «ГЛАВНАЯ ДЕТАЛЬ»: офлайн-работа и уведомления.
 // При каждом обновлении файлов на хостинге увеличивайте CACHE_VERSION.
-const CACHE_VERSION = 'gd-v7';
+const CACHE_VERSION = 'gd-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './js/config.js',
   './js/store.js',
   './js/app.js',
+  './js/team.js',
   './vendor/html2canvas.min.js',
   './vendor/jspdf.umd.min.js',
   './manifest.webmanifest',
