@@ -1,6 +1,6 @@
 // Service Worker «ГЛАВНАЯ ДЕТАЛЬ»: офлайн-работа и уведомления.
 // При каждом обновлении файлов на хостинге увеличивайте CACHE_VERSION.
-const CACHE_VERSION = 'gd-v4';
+const CACHE_VERSION = 'gd-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './fonts/RotondaC-Regular.woff2',
+  './fonts/RotondaC-Bold.woff2',
   './fonts/nunito-cyrillic-400-normal.woff2',
   './fonts/nunito-latin-400-normal.woff2',
   './fonts/nunito-cyrillic-600-normal.woff2',
