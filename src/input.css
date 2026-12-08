@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Базовые настройки для мобильного интерфейса и кастомных элементов */
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+body {
+  background-color: #05080f;
+  color: #f8fafc;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+/* Скрытие полос прокрутки при сохранении скролла */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+/* Интерактивные зоны на SVG-схеме автомобиля */
+.car-zone {
+  cursor: pointer;
+  transition: fill 0.2s ease, stroke 0.2s ease, opacity 0.2s ease;
+}
+.car-zone:hover {
+  opacity: 0.85;
+}
+/* Подсветка незаполненного обязательного блока */
+.field-missing {
+  outline: 2px solid #f43f5e;
+  outline-offset: 2px;
+}
+/* Анимация ошибки PIN-кода */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.animate-shake {
+  animation: shake 0.35s ease-in-out;
+}
+/* Стили для печати */
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  body { background: #ffffff !important; color: #111827 !important; display: block !important; }
+  #app-shell { max-width: 100% !important; width: 100% !important; box-shadow: none !important; border: none !important; background: #ffffff !important; overflow: visible !important; }
+  #main-content { padding-bottom: 0 !important; }
+  .no-print { display: none !important; }
+  .print-card { background: #ffffff !important; color: #111827 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+  .print-box { background: #f8fafc !important; color: #111827 !important; border: 1px solid #cbd5e1 !important; }
+  .print-text-dark { color: #111827 !important; }
+  .print-text-muted { color: #475569 !important; }
+}
