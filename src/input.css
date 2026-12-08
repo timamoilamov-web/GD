@@ -1,19 +1,11 @@
-/* ===== Шрифт: RotondaC (если установлен в системе или подключены файлы — см. fonts/README.md), иначе Nunito ===== */
+/* ===== Шрифт: RotondaC, запасной — Nunito (см. fonts/README.md) ===== */
+/* RotondaC (DoubleAlex Font Studio) — есть только начертание Regular, полужирное браузер достраивает сам */
 @font-face {
   font-family: 'RotondaC';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: local('RotondaC'), local('RotondaC-Regular');
-  /* когда появятся файлы с лицензией: , url('../fonts/RotondaC-Regular.woff2') format('woff2') */
-}
-@font-face {
-  font-family: 'RotondaC';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: local('RotondaC Bold'), local('RotondaC-Bold');
-  /* когда появятся файлы с лицензией: , url('../fonts/RotondaC-Bold.woff2') format('woff2') */
+  src: url('../fonts/RotondaC-Regular.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Nunito';
