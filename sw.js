@@ -1,6 +1,6 @@
 // Service Worker «ГЛАВНАЯ ДЕТАЛЬ»: офлайн-работа и уведомления.
 // При каждом обновлении файлов на хостинге увеличивайте CACHE_VERSION.
-const CACHE_VERSION = 'gd-v2';
+const CACHE_VERSION = 'gd-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,14 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './fonts/nunito-cyrillic-400-normal.woff2',
+  './fonts/nunito-latin-400-normal.woff2',
+  './fonts/nunito-cyrillic-600-normal.woff2',
+  './fonts/nunito-latin-600-normal.woff2',
+  './fonts/nunito-cyrillic-700-normal.woff2',
+  './fonts/nunito-latin-700-normal.woff2',
+  './fonts/nunito-cyrillic-800-normal.woff2',
+  './fonts/nunito-latin-800-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {

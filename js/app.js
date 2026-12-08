@@ -2473,19 +2473,27 @@ async function submitCheckIn() {
 // 13. СХЕМА КУЗОВА И ОКНО ДЕФЕКТА
 // -------------------------------------------------------------------------
 // newDefects — повреждения, обнаруженные при выдаче (выделяются красной обводкой)
-function renderCarSvg(defects = {}, interactive = true, newDefects = {}) {
-  const COLORS = { Царапина: '#f59e0b', Вмятина: '#f43f5e', Скол: '#38bdf8', Трещина: '#c084fc' };
+// Цвета типов дефектов — одни и те же на схеме, в легенде и в таблицах акта
+const DEFECT_COLORS = { Царапина: '#f59e0b', Вмятина: '#f43f5e', Скол: '#38bdf8', Трещина: '#c084fc' };
+// Светлая палитра схемы для документа (акт на экране и в PDF)
+const CAR_LIGHT_PALETTE = {
+  '#1e293b': '#eef2f8', '#090d16': '#475569', '#334155': '#cbd5e1', '#0f172a': '#dbe4f0', '#cbd5e1': '#ffffff', '#7f1d1d': '#fecaca',
+};
+
+function renderCarSvg(defects = {}, interactive = true, newDefects = {}, opts = {}) {
+  const light = opts.theme === 'light';
+  const COLORS = DEFECT_COLORS;
   const fillFor = (zoneId, base = '#1e293b') => {
     const def = newDefects[zoneId] || defects[zoneId];
-    return def ? COLORS[def.type] || '#f59e0b' : base;
+    return def ? COLORS[def.type] || '#f59e0b' : light ? CAR_LIGHT_PALETTE[base] || base : base;
   };
-  const strokeFor = (zoneId, base = '#64748b') => (newDefects[zoneId] ? '#ef4444" stroke-dasharray="5 3' : base);
-  const sw = (zoneId) => (newDefects[zoneId] ? 4 : 2);
+  const strokeFor = (zoneId, base = light ? '#94a3b8' : '#64748b') => (newDefects[zoneId] ? '#ef4444" stroke-dasharray="5 3' : base);
+  const sw = (zoneId) => (newDefects[zoneId] ? 4 : light ? 1.5 : 2);
   const z = (zoneId, base) =>
     `${interactive ? `onclick="openZoneModal('${zoneId}')"` : ''} class="car-zone" fill="${fillFor(zoneId, base)}" stroke="${strokeFor(zoneId)}" stroke-width="${sw(zoneId)}"`;
 
   return `
-    <svg viewBox="0 0 240 420" class="w-48 h-auto select-none drop-shadow-xl">
+    <svg viewBox="0 0 240 420" ${opts.style ? `style="${opts.style}"` : `class="${opts.cls || 'w-48 h-auto select-none drop-shadow-xl'}"`}>
       <rect ${z('wheel_fl', '#090d16')} x="18" y="68" width="14" height="52" rx="6"/>
       <rect ${z('wheel_fr', '#090d16')} x="208" y="68" width="14" height="52" rx="6"/>
       <rect ${z('wheel_rl', '#090d16')} x="18" y="295" width="14" height="52" rx="6"/>
@@ -2512,8 +2520,8 @@ function renderCarSvg(defects = {}, interactive = true, newDefects = {}) {
       <rect ${z('sill_right', '#334155')} x="208" y="140" width="7" height="146" rx="3"/>
       <path ${z('rear_left_fender')} d="M34 290 L66 290 L56 355 L34 362 Z"/>
       <path ${z('rear_right_fender')} d="M206 290 L174 290 L184 355 L206 362 Z"/>
-      <text x="9" y="220" font-size="9" fill="#64748b" font-family="sans-serif" transform="rotate(-90 9 220)" text-anchor="middle">ЛЕВАЯ СТОРОНА</text>
-      <text x="231" y="220" font-size="9" fill="#64748b" font-family="sans-serif" transform="rotate(90 231 220)" text-anchor="middle">ПРАВАЯ СТОРОНА</text>
+      <text x="9" y="220" font-size="9" fill="#64748b" font-family="RotondaC, Nunito, sans-serif" letter-spacing="1" transform="rotate(-90 9 220)" text-anchor="middle">ЛЕВАЯ СТОРОНА</text>
+      <text x="231" y="220" font-size="9" fill="#64748b" font-family="RotondaC, Nunito, sans-serif" letter-spacing="1" transform="rotate(90 231 220)" text-anchor="middle">ПРАВАЯ СТОРОНА</text>
     </svg>`;
 }
 
@@ -3382,26 +3390,45 @@ function renderHistory(order) {
   const list = order.history || [];
   if (!list.length) return '';
   return `
-    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2 print-box">
-      <div class="text-xs font-bold text-slate-200 print-text-dark">История акта (${list.length})</div>
+    <section>
+      ${actHeading('', 'История акта', `${list.length}`)}
+      <div class="space-y-2.5">
       ${[...list]
         .reverse()
         .map(
           (h) => `
-        <div class="text-[11px] border-l-2 ${h.action === 'edited' ? 'border-amber-500' : 'border-slate-700'} pl-2.5">
-          <div class="text-slate-500">${esc(fmtDate(h.at))} • ${esc(h.byName || '—')}</div>
-          <div class="text-slate-200 print-text-dark">${esc(historyLabel(h))}</div>
+        <div class="text-[11px] border-l-2 ${h.action === 'edited' ? 'border-amber-500' : 'border-slate-200'} pl-2.5">
+          <div class="text-slate-400 text-[10px]">${esc(fmtDate(h.at))} · ${esc(h.byName || '—')}</div>
+          <div class="text-slate-800 font-semibold">${esc(historyLabel(h))}</div>
           ${
             h.changes
-              ? `<div class="mt-1 space-y-0.5">${h.changes
-                  .map((c) => `<div class="text-slate-400">• ${esc(c.field)}: <s class="text-rose-300/80">${esc(c.from || '—')}</s> → <span class="text-emerald-300">${esc(c.to || '—')}</span></div>`)
+              ? `<div class="mt-0.5 space-y-0.5">${h.changes
+                  .map((c) => `<div class="text-slate-500">${esc(c.field)}: <s class="text-slate-400">${esc(c.from || '—')}</s> → <b class="text-slate-800">${esc(c.to || '—')}</b></div>`)
                   .join('')}</div>`
               : ''
           }
         </div>`
         )
         .join('')}
-    </div>`;
+      </div>
+    </section>`;
+}
+
+// Заголовок раздела акта: «01  ОБРАЩЕНИЕ КЛИЕНТА ———— примечание»
+function actHeading(num, title, extra = '') {
+  return `<div class="flex items-center gap-2 mb-2.5">
+    ${num ? `<span class="text-[10px] font-extrabold tracking-wider" style="color: ${ACT_C.red};">${num}</span>` : ''}
+    <span class="text-[10px] font-extrabold tracking-[0.14em] uppercase" style="color: ${ACT_C.blue};">${title}</span>
+    <span class="flex-1 h-px bg-slate-200"></span>
+    ${extra ? `<span class="text-[10px] text-slate-400">${extra}</span>` : ''}
+  </div>`;
+}
+
+// Строка «название ……… значение» для акта на экране
+function actKv(k, v, cls = '') {
+  return `<div class="flex justify-between gap-3 py-1.5 border-b border-slate-100 text-[11.5px]">
+    <span class="text-slate-500">${k}</span><span class="font-bold text-right ${cls || 'text-slate-900'}">${v}</span>
+  </div>`;
 }
 
 // -------------------------------------------------------------------------
@@ -3511,176 +3538,176 @@ function renderReport() {
 
       ${renderEditControls(order)}
 
-      <!-- Документ -->
-      <div id="printable-act-document" class="bg-slate-900 border border-slate-800 rounded-3xl p-4 space-y-4 print-card">
-        <div class="flex items-center justify-center bg-white rounded-2xl py-3 px-4 border border-slate-200">
-          <svg class="w-[210px] h-[96px] max-w-full" viewBox="0 0 216 132" xmlns="http://www.w3.org/2000/svg">${LOGO_GEARS}${LOGO_FULL_TEXT}</svg>
+      <!-- Документ: светлый «лист» с той же сеткой, что и PDF -->
+      <div id="printable-act-document" class="bg-white text-slate-900 rounded-3xl overflow-hidden shadow-2xl shadow-black/40 print-card" style="font-family: ${ACT_FONT};">
+        <div class="px-4 pt-4 pb-3">
+          <div class="flex items-start justify-between gap-3">
+            <svg class="w-[120px] h-[74px] shrink-0 -ml-1" viewBox="0 0 216 132" xmlns="http://www.w3.org/2000/svg">${LOGO_GEARS}${LOGO_FULL_TEXT}</svg>
+            <div class="text-right min-w-0">
+              <div class="text-[9px] font-extrabold tracking-[0.14em] uppercase text-slate-400">Акт приёма-передачи</div>
+              <div class="text-xl font-extrabold leading-tight" style="color: ${ACT_C.blue};">№ ${esc(orderNo(order))}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">от ${esc(fmtDate(inAt(order)).split(',')[0])}${order.version > 1 ? ` · ред. ${order.version}` : ''}</div>
+            </div>
+          </div>
+          <div class="flex h-[3px] mt-3 rounded overflow-hidden"><i class="flex-[4]" style="background: ${ACT_C.blue};"></i><i class="flex-1" style="background: ${ACT_C.red};"></i></div>
         </div>
 
-        <div class="flex items-start justify-between border-b border-slate-800 pb-3 gap-2">
-          <div class="min-w-0">
-            <div class="text-[11px] font-mono font-bold text-amber-400 print-text-muted">АКТ ПРИЕМА-ПЕРЕДАЧИ / ОСМОТРА ТС № ${esc(orderNo(order))}${order.version > 1 ? ` (ред. ${order.version})` : ''}</div>
-            <h1 class="text-lg font-extrabold text-white print-text-dark mt-0.5">${esc(order.carModel)}</h1>
-            <p class="text-xs text-slate-400 print-text-muted mt-0.5">Клиент: ${esc(order.clientName)} ${order.clientPhone ? `(${esc(order.clientPhone)})` : ''}</p>
+        <div class="mx-3 rounded-2xl p-4" style="background: ${ACT_C.paper};">
+          <div class="text-[9px] font-bold tracking-[0.12em] uppercase text-slate-400">Автомобиль</div>
+          <div class="flex items-center justify-between gap-3 mt-0.5">
+            <h1 class="text-lg font-extrabold leading-tight min-w-0">${esc(order.carModel)}</h1>
+            <div class="shrink-0">${plateHtml(order.plate, 0.78)}</div>
           </div>
-          <div class="shrink-0 bg-white text-slate-950 font-mono font-extrabold text-xs px-2.5 py-1.5 rounded-lg border-2 border-slate-300">${esc(order.plate)}</div>
-        </div>
-
-        ${
-          order.complaint || order.requestedWorks
-            ? `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1.5 print-box">
-                <div class="text-[10px] font-bold uppercase text-amber-400">Обращение клиента</div>
-                ${order.complaint ? `<div class="text-xs text-white print-text-dark">${esc(order.complaint)}</div>` : ''}
-                ${order.requestedWorks ? `<div class="text-[11px] text-slate-400 print-text-muted"><b>Работы:</b> ${esc(order.requestedWorks)}</div>` : ''}
-              </div>`
-            : ''
-        }
-
-        ${
-          orderInfoRows(order).length
-            ? `<div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-                ${orderInfoRows(order)
-                  .map(
-                    ([k, v]) => `<div class="text-slate-500 print-text-muted">${k}</div><div class="text-right font-semibold ${
-                      k === 'Плановая выдача' && isOverdue(order) ? 'text-rose-400' : 'text-slate-200 print-text-dark'
-                    } ${k === 'VIN' ? 'font-mono' : ''}">${esc(v)}</div>`
-                  )
-                  .join('')}
-              </div>`
-            : ''
-        }
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 print-box">
-            <div class="text-[10px] font-bold uppercase text-amber-400 mb-1">Приемка (Вход)</div>
-            <div class="text-xs text-slate-400 print-text-muted">${esc(fmtDate(inAt(order)))}</div>
-            <div class="text-xs text-slate-300 print-text-dark mt-0.5">Мастер: ${esc(order.checkIn.advisor)}</div>
-            <div class="font-mono text-sm font-extrabold text-white print-text-dark mt-2">${Number(order.checkIn.mileage).toLocaleString('ru-RU')} км</div>
-            <div class="text-[11px] text-slate-400 print-text-muted mt-0.5">Топливо: ${esc(order.checkIn.fuel)}</div>
-          </div>
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 print-box">
-            <div class="text-[10px] font-bold uppercase ${isReleased ? 'text-emerald-400' : 'text-slate-500'} mb-1">Выдача (Выход)</div>
-            ${
-              isReleased
-                ? `<div class="text-xs text-slate-400 print-text-muted">${esc(fmtDate(outAt(order)))}</div>
-                   <div class="text-xs text-slate-300 print-text-dark mt-0.5">Мастер: ${esc(order.checkOut.advisor)}</div>
-                   <div class="font-mono text-sm font-extrabold text-emerald-400 print-text-dark mt-2">${Number(order.checkOut.mileage).toLocaleString('ru-RU')} км</div>
-                   <div class="text-[11px] text-emerald-300 print-text-muted mt-0.5">Разница: +${order.checkOut.mileage - order.checkIn.mileage} км</div>`
-                : `<div class="text-xs text-slate-500 mt-3">Автомобиль в техцентре</div>`
-            }
-          </div>
-        </div>
-
-        <div class="space-y-2 text-xs">
-          <div class="flex justify-between gap-2 py-1.5 border-b border-slate-800/70">
-            <span class="text-slate-400 print-text-muted">Чистота кузова при приеме:</span>
-            <span class="font-semibold text-white print-text-dark text-right">${order.checkIn.cleanliness === 'clean' ? 'Чистый' : 'Грязный (осмотр ЛКП затруднен)'}</span>
-          </div>
-          <div class="flex justify-between gap-2 py-1.5 border-b border-slate-800/70">
-            <span class="text-slate-400 print-text-muted">Ошибки на приборке (вход):</span>
-            <span class="font-semibold text-right ${order.checkIn.warningLights?.length ? 'text-rose-400' : 'text-emerald-400'}">${esc(warningsText(order))}</span>
-          </div>
-          <div class="flex justify-between gap-2 py-1.5 border-b border-slate-800/70">
-            <span class="text-slate-400 print-text-muted">Согласие на обработку ПДн:</span>
-            <span class="font-semibold text-right ${order.consent?.given ? 'text-emerald-400' : 'text-slate-500'}">${order.consent?.given ? `получено ${esc(fmtDate(order.consent.at))}` : 'не оформлялось'}</span>
-          </div>
-        </div>
-
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 print-box">
-          <div class="text-xs font-bold text-slate-200 print-text-dark mb-2">Зафиксированные повреждения кузова (${defectEntries.length})</div>
-          <div class="flex justify-center py-1">${renderCarSvg(order.checkIn.defects, false, order.checkOut?.newDefects || {})}</div>
-          ${
-            newDefectsOf(order).length
-              ? `<div class="mt-2 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 space-y-1">
-                  <div class="text-[11px] font-extrabold text-rose-300">🆕 Новые повреждения, выявленные при выдаче (${newDefectsOf(order).length})</div>
-                  ${newDefectsOf(order)
-                    .map(([z, info]) => `<div class="text-[11px] text-rose-100">• ${esc(CAR_ZONES[z]?.label || z)}: <b>${esc(info.type)}</b>${info.comment ? ' — ' + esc(info.comment) : ''}</div>`)
-                    .join('')}
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 mt-3 pt-3 border-t border-slate-200">
+            ${[['Клиент', order.clientName], ['Телефон', order.clientPhone], ...orderInfoRows(order)]
+              .filter(([, v]) => v)
+              .map(
+                ([k, v]) => `<div class="min-w-0 ${k === 'VIN' ? 'col-span-2' : ''}">
+                  <div class="text-[9px] font-bold tracking-[0.1em] uppercase text-slate-400">${k}</div>
+                  <div class="text-[12px] font-bold break-all ${k === 'Плановая выдача' && isOverdue(order) ? 'text-rose-600' : ''}">${esc(v)}</div>
                 </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="px-4 py-4 space-y-5">
+          ${
+            order.complaint || order.requestedWorks
+              ? `<section>
+                  ${actHeading('01', 'Обращение клиента')}
+                  ${order.complaint ? `<div class="text-[13px] leading-relaxed">${esc(order.complaint)}</div>` : ''}
+                  ${order.requestedWorks ? `<div class="text-[11px] text-slate-600 mt-1.5"><span class="text-slate-400">Работы:</span> ${esc(order.requestedWorks)}</div>` : ''}
+                </section>`
               : ''
           }
-          ${
-            defectEntries.length
-              ? `<div class="mt-2 overflow-hidden rounded-xl border border-slate-800">
-                  <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase">
-                      <tr><th class="px-2.5 py-1.5">Элемент</th><th class="px-2.5 py-1.5">Дефект</th><th class="px-2.5 py-1.5">Примечание</th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/80">
-                      ${defectEntries
-                        .map(
-                          ([z, info]) => `<tr class="bg-slate-900/50">
-                            <td class="px-2.5 py-2 font-semibold text-white print-text-dark">${esc(CAR_ZONES[z]?.label || z)}</td>
-                            <td class="px-2.5 py-2 font-bold text-amber-400">${esc(info.type)}</td>
-                            <td class="px-2.5 py-2 text-slate-400 print-text-muted">${esc(info.comment || '—')}${info.addedOnEdit ? ' <i>(добавлен при правке)</i>' : ''}</td>
-                          </tr>`
-                        )
-                        .join('')}
-                    </tbody>
-                  </table>
-                </div>`
-              : `<div class="text-center text-xs text-emerald-400 mt-1">Повреждений ЛКП при приемке не зафиксировано</div>`
-          }
-        </div>
 
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-1.5 print-box">
-          <div class="text-xs font-bold text-slate-200 print-text-dark mb-1">Салон и комплектация</div>
-          ${INTERIOR_ITEMS.map((item) => {
-            const st = order.checkIn.interior?.[item.id] || { status: 'ok', note: '' };
-            return `<div class="flex items-start justify-between gap-2 text-xs py-1 border-b border-slate-900 last:border-0">
-              <span class="text-slate-400 print-text-muted">${item.label}</span>
-              <span class="font-semibold text-right ${st.status === 'ok' ? 'text-emerald-400' : 'text-amber-400'}">${st.status === 'ok' ? 'ОК' : esc(st.note || 'Есть замечания')}</span>
-            </div>`;
-          }).join('')}
-        </div>
-
-        ${
-          isReleased
-            ? `<div class="bg-emerald-950/25 border border-emerald-500/30 rounded-2xl p-3 space-y-2 print-box">
-                <div class="text-xs font-bold text-emerald-400 print-text-dark">Чек-лист контроля качества при выдаче</div>
-                ${CHECKOUT_QUESTIONS.map((q) => {
-                  const ok = order.checkOut.checklist?.[q.id];
-                  return `<div class="text-xs flex items-center gap-2 ${ok ? 'text-slate-200 print-text-dark' : 'text-rose-300'}"><span>${ok ? '✅' : '⬜'}</span><span>${q.label}</span></div>`;
-                }).join('')}
-                ${order.checkOut.comment ? `<div class="text-xs text-slate-300 print-text-dark pt-1 border-t border-emerald-500/20"><b>Комментарий:</b> ${esc(order.checkOut.comment)}</div>` : ''}
-              </div>`
-            : ''
-        }
-
-        ${
-          allPhotos.length
-            ? `<div>
-                <div class="text-xs font-bold text-slate-200 print-text-dark mb-2">Фотофиксация (${allPhotos.length})</div>
-                <div class="grid grid-cols-2 gap-2">
-                  ${allPhotos
-                    .map(
-                      (p, i) => `<div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 print-box">
-                        <img src="${p.src}" onclick="openPhotoViewer(${i})" class="w-full h-24 object-cover cursor-zoom-in" />
-                        <div class="px-2 py-1 text-[10px] font-semibold text-slate-300 print-text-dark truncate">${esc(p.label)}</div>
-                      </div>`
-                    )
-                    .join('')}
+          <section>
+            ${actHeading('02', 'Приёмка и выдача')}
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="px-3 py-1.5 text-[9px] font-extrabold tracking-[0.14em] text-white" style="background: ${ACT_C.blue};">ВХОД</div>
+                <div class="p-3">
+                  <div class="text-lg font-extrabold leading-none">${Number(order.checkIn.mileage).toLocaleString('ru-RU')} <span class="text-[10px] text-slate-400">км</span></div>
+                  <div class="mt-1.5 text-[10px] text-slate-500 flex items-center gap-1.5">${fuelGaugeHtml(order.checkIn.fuel, 0.9)} ${esc(order.checkIn.fuel)}</div>
+                  <div class="mt-2 text-[10px] text-slate-500 leading-snug">${esc(fmtDate(inAt(order)))}<br/><b class="text-slate-800">${esc(order.checkIn.advisor)}</b></div>
                 </div>
-              </div>`
-            : ''
-        }
+              </div>
+              <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="px-3 py-1.5 text-[9px] font-extrabold tracking-[0.14em] ${isReleased ? 'text-white' : 'text-slate-500 bg-slate-100'}" ${isReleased ? `style="background: ${ACT_C.green};"` : ''}>ВЫХОД</div>
+                <div class="p-3">
+                  ${
+                    isReleased
+                      ? `<div class="text-lg font-extrabold leading-none">${Number(order.checkOut.mileage).toLocaleString('ru-RU')} <span class="text-[10px] text-slate-400">км</span></div>
+                         <div class="mt-1.5 text-[10px] font-bold ${order.checkOut.mileage - order.checkIn.mileage > (CFG.mileageToleranceKm || 15) ? 'text-rose-600' : 'text-emerald-700'}">+${order.checkOut.mileage - order.checkIn.mileage} км за время на СТО</div>
+                         <div class="mt-2 text-[10px] text-slate-500 leading-snug">${esc(fmtDate(outAt(order)))}<br/><b class="text-slate-800">${esc(order.checkOut.advisor)}</b></div>`
+                      : `<div class="text-[11px] text-slate-500 leading-snug pt-1">Автомобиль<br/>в техцентре</div>`
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="mt-2.5">
+              ${actKv('Кузов при приёмке', order.checkIn.cleanliness === 'clean' ? 'чистый' : 'грязный — осмотр затруднён', order.checkIn.cleanliness === 'clean' ? '' : 'text-amber-700')}
+              ${actKv('Индикаторы на панели', esc(warningsText(order)), order.checkIn.warningLights?.length ? 'text-rose-600' : 'text-emerald-700')}
+              ${actKv('Согласие на обработку ПДн', order.consent?.given ? `получено ${esc(fmtDate(order.consent.at))}` : 'не оформлялось', order.consent?.given ? 'text-emerald-700' : 'text-slate-400')}
+            </div>
+          </section>
 
-        <div class="pt-2 border-t border-slate-800 grid grid-cols-2 gap-3">
-          <div>
-            <div class="text-[11px] text-slate-400 print-text-muted mb-1">Подпись клиента при приемке:</div>
-            ${order.checkIn.signature ? `<img src="${order.checkIn.signature}" class="h-16 bg-white rounded-xl border border-slate-700" />` : '<div class="text-[11px] text-slate-500">не ставилась</div>'}
-          </div>
-          <div>
-            <div class="text-[11px] text-slate-400 print-text-muted mb-1">Подпись клиента при выдаче:</div>
+          <section>
+            ${actHeading('03', 'Состояние кузова', defectEntries.length ? `дефектов: ${defectEntries.length}` : '')}
+            <div class="flex flex-col items-center">
+              ${renderCarSvg(order.checkIn.defects, false, order.checkOut?.newDefects || {}, { theme: 'light', cls: 'w-40 h-auto select-none' })}
+              <div class="mt-2">${defectLegendHtml(newDefectsOf(order).length > 0)}</div>
+            </div>
             ${
-              order.checkOut?.signature
-                ? `<img src="${order.checkOut.signature}" class="h-16 bg-white rounded-xl border border-slate-700" />`
-                : `<div class="text-[11px] text-slate-500">${isReleased ? 'не ставилась' : '—'}</div>`
+              newDefectsOf(order).length
+                ? `<div class="mt-3 p-3 rounded-r-xl bg-rose-50 border-l-[3px] border-rose-500 text-[11px] text-rose-900 space-y-0.5">
+                    <div class="font-extrabold">Новые повреждения при выдаче (${newDefectsOf(order).length})</div>
+                    ${newDefectsOf(order).map(([z, info]) => `<div>${esc(CAR_ZONES[z]?.label || z)} — ${esc(info.type)}${info.comment ? `: ${esc(info.comment)}` : ''}</div>`).join('')}
+                  </div>`
+                : ''
             }
-          </div>
-        </div>
+            ${
+              defectEntries.length
+                ? `<div class="mt-3">
+                    ${defectEntries
+                      .map(
+                        ([z, info], i) => `<div class="flex items-start gap-2.5 py-2 border-b border-slate-100 text-[11.5px]">
+                          <span class="w-4 shrink-0 font-bold text-slate-300">${i + 1}</span>
+                          <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2"><b>${esc(CAR_ZONES[z]?.label || z)}</b>${defectPill(info.type)}</div>
+                            ${info.comment || info.addedOnEdit ? `<div class="text-[10.5px] text-slate-500 mt-0.5">${esc(info.comment || '')}${info.addedOnEdit ? ' <span class="text-amber-700">· добавлен при правке</span>' : ''}</div>` : ''}
+                          </div>
+                        </div>`
+                      )
+                      .join('')}
+                  </div>`
+                : `<div class="mt-3 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-[11.5px] font-bold">Повреждений ЛКП при приёмке не зафиксировано</div>`
+            }
+          </section>
 
-        ${renderHistory(order)}
+          <section>
+            ${actHeading('04', 'Салон и комплектация')}
+            ${INTERIOR_ITEMS.map((item) => {
+              const st = order.checkIn.interior?.[item.id] || { status: 'ok', note: '' };
+              return actKv(item.label, `<span class="inline-flex items-center gap-1.5"><i class="w-1.5 h-1.5 rounded-full bg-current"></i>${st.status === 'ok' ? 'в норме' : esc(st.note || 'замечание')}</span>`, st.status === 'ok' ? 'text-emerald-700' : 'text-amber-700');
+            }).join('')}
+          </section>
+
+          ${
+            isReleased
+              ? `<section>
+                  ${actHeading('05', 'Контроль при выдаче')}
+                  ${CHECKOUT_QUESTIONS.map((q) => {
+                    const ok = order.checkOut.checklist?.[q.id];
+                    return `<div class="flex items-start gap-2.5 py-1.5 border-b border-slate-100 text-[11.5px] ${ok ? '' : 'text-rose-600'}">
+                      <span class="mt-px w-4 h-4 shrink-0 rounded flex items-center justify-center text-[10px] font-black ${ok ? 'bg-emerald-700 text-white' : 'border-[1.5px] border-slate-300'}">${ok ? '✓' : ''}</span>
+                      <span>${q.label}</span>
+                    </div>`;
+                  }).join('')}
+                  ${order.checkOut.comment ? `<div class="text-[11px] text-slate-600 mt-2"><span class="text-slate-400">Комментарий мастера:</span> ${esc(order.checkOut.comment)}</div>` : ''}
+                </section>`
+              : ''
+          }
+
+          ${
+            allPhotos.length
+              ? `<section>
+                  ${actHeading(isReleased ? '06' : '05', 'Фотофиксация', `${allPhotos.length} фото`)}
+                  <div class="grid grid-cols-2 gap-2.5">
+                    ${allPhotos
+                      .map(
+                        (p, i) => `<button type="button" onclick="openPhotoViewer(${i})" class="text-left">
+                          <img src="${p.src}" class="w-full h-24 object-cover rounded-xl bg-slate-100 cursor-zoom-in" />
+                          <div class="flex gap-1.5 mt-1 text-[10px] leading-tight"><b style="color: ${ACT_C.red};">${i + 1}</b><span class="font-semibold truncate ${/НОВОЕ/.test(p.label) ? 'text-rose-600' : 'text-slate-600'}">${esc(p.label)}</span></div>
+                        </button>`
+                      )
+                      .join('')}
+                  </div>
+                </section>`
+              : ''
+          }
+
+          <section>
+            ${actHeading(String((isReleased ? 6 : 5) + (allPhotos.length ? 1 : 0)).padStart(2, '0'), 'Подписи клиента')}
+            <div class="grid grid-cols-2 gap-4">
+              ${[
+                ['При приёмке', order.checkIn.signature, 'не ставилась'],
+                ['При выдаче', order.checkOut?.signature, isReleased ? 'не ставилась' : '—'],
+              ]
+                .map(
+                  ([t, src, empty]) => `<div>
+                    <div class="text-[9px] font-bold tracking-[0.1em] uppercase text-slate-400">${t}</div>
+                    <div class="h-16 border-b border-slate-800 flex items-end justify-center">${src ? `<img src="${src}" class="max-h-[60px]" />` : `<span class="text-[10px] text-slate-300 pb-1">${empty}</span>`}</div>
+                    <div class="text-[9.5px] text-slate-400 mt-1 truncate">${esc(order.clientName)}</div>
+                  </div>`
+                )
+                .join('')}
+            </div>
+          </section>
+
+          ${renderHistory(order)}
+        </div>
       </div>
 
       ${
@@ -3707,111 +3734,261 @@ function openPhotoViewer(index) {
 // -------------------------------------------------------------------------
 // 20. PDF-АКТ, ОТПРАВКА, ТЕКСТ ДЛЯ 1С
 // -------------------------------------------------------------------------
+// ----- Общие элементы оформления акта (экран и PDF) -----
+const ACT_FONT = "RotondaC, Nunito, 'Segoe UI', Roboto, Arial, sans-serif";
+const ACT_C = {
+  ink: '#0f172a', text: '#334155', muted: '#64748b', faint: '#94a3b8', line: '#e2e8f0', paper: '#f5f7fb',
+  blue: '#1B3679', red: '#D9381E', green: '#0f7b4f', amber: '#b45309',
+};
+const STATUS_PDF = {
+  accepted: ['#e0f2fe', '#075985'], in_work: ['#fef3c7', '#92400e'], waiting_parts: ['#f3e8ff', '#6b21a8'],
+  ready: ['#ccfbf1', '#115e59'], released: ['#dcfce7', '#166534'],
+};
+
+// «А 777 МР 77» → { main: 'А 777 МР', region: '77' }
+function plateParts(plate) {
+  const v = String(plate || '').trim().toUpperCase();
+  const m = v.match(/^(.*[A-ZА-ЯЁ])\s*(\d{2,3})$/);
+  return m ? { main: m[1].trim(), region: m[2] } : { main: v || '—', region: '' };
+}
+
+// Госномер в виде настоящей таблички (инлайн-стили — одинаково на экране и в PDF)
+function plateHtml(plate, size = 1) {
+  const { main, region } = plateParts(plate);
+  const px = (n) => `${Math.round(n * size * 10) / 10}px`;
+  return `<div style="display: inline-flex; align-items: stretch; background: #ffffff; border: ${px(2)} solid #0f172a; border-radius: ${px(6)}; overflow: hidden; color: #0f172a; font-family: ${ACT_FONT}; line-height: 1.2; box-shadow: 0 1px 0 rgba(15,23,42,.08);">
+    <div style="padding: ${px(4)} ${px(10)}; font-size: ${px(19)}; font-weight: 800; letter-spacing: ${px(1)}; display: flex; align-items: center; white-space: nowrap;">${esc(main)}</div>
+    ${
+      region
+        ? `<div style="border-left: ${px(2)} solid #0f172a; padding: ${px(2)} ${px(7)}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${px(1)};">
+            <div style="font-size: ${px(14)}; font-weight: 800; line-height: 1.1;">${esc(region)}</div>
+            <div style="display: flex; align-items: center; gap: ${px(2)}; line-height: 1.2; font-size: ${px(6.5)}; font-weight: 800; letter-spacing: ${px(0.5)};">RUS
+              <svg width="${px(9)}" height="${px(6)}" viewBox="0 0 9 6" style="display: block;"><rect width="9" height="2" fill="#fff"/><rect y="2" width="9" height="2" fill="#1d4ed8"/><rect y="4" width="9" height="2" fill="#dc2626"/><rect width="9" height="6" fill="none" stroke="#94a3b8" stroke-width="0.6"/></svg>
+            </div>
+          </div>`
+        : ''
+    }
+  </div>`;
+}
+
+// Индикатор топлива: «3/4» → 3 из 4 делений
+function fuelGaugeHtml(fuel, size = 1) {
+  const map = { 'Пусто': 0, '0': 0, '1/4': 1, '1/2': 2, '3/4': 3, 'Полный': 4, '1': 4 };
+  const lvl = map[String(fuel).trim()];
+  if (lvl === undefined) return '';
+  const color = lvl <= 1 ? ACT_C.red : ACT_C.blue;
+  return `<span style="display: inline-flex; gap: ${2 * size}px; vertical-align: middle;">${[0, 1, 2, 3]
+    .map((i) => `<i style="display: inline-block; width: ${9 * size}px; height: ${6 * size}px; border-radius: 2px; background: ${i < lvl ? color : '#e2e8f0'};"></i>`)
+    .join('')}</span>`;
+}
+
+// Маркер-точка SVG: html2canvas надёжно позиционирует SVG, в отличие от пустых inline-блоков
+function dotSvg(color, size = 8, shape = 'circle') {
+  const inner = shape === 'square' ? `<rect width="${size}" height="${size}" rx="2" fill="${color}"/>`
+    : shape === 'dashed' ? `<rect x="0.75" y="0.75" width="${size + 0.5}" height="${size - 1.5}" rx="2" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="2.5 1.5"/>`
+    : `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="${color}"/>`;
+  const w = shape === 'dashed' ? size + 2 : size;
+  return `<svg width="${w}" height="${size}" viewBox="0 0 ${w} ${size}" style="display: inline-block; vertical-align: middle; margin: 0 5px 2px 0;">${inner}</svg>`;
+}
+
+function defectPill(type) {
+  const c = DEFECT_COLORS[type] || '#f59e0b';
+  return `<span style="font-weight: 700; color: ${ACT_C.ink}; white-space: nowrap;">${dotSvg(c, 8)}${esc(type)}</span>`;
+}
+
+function defectLegendHtml(withNew) {
+  const items = Object.entries(DEFECT_COLORS).map(
+    ([k, c]) => `<span style="white-space: nowrap;">${dotSvg(c, 8, 'square')}${k}</span>`
+  );
+  if (withNew) items.push(`<span style="white-space: nowrap;">${dotSvg('#ef4444', 8, 'dashed')}Новое при выдаче</span>`);
+  return `<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 9.5px; color: ${ACT_C.muted};">${items.join('')}</div>`;
+}
+
+// -------------------------------------------------------------------------
+// PDF: документ А4 (794 px), оформлен по единой сетке
+// -------------------------------------------------------------------------
 function buildCleanA4PdfHtml(order) {
+  const C = ACT_C;
   const isReleased = order.status === 'released' && order.checkOut;
   const defectEntries = Object.entries(order.checkIn.defects || {});
+  const newDefects = newDefectsOf(order);
   const allPhotos = collectPhotos(order);
   const photoRows = [];
-  for (let i = 0; i < allPhotos.length; i += 2) photoRows.push(allPhotos.slice(i, i + 2));
+  for (let i = 0; i < allPhotos.length; i += 3) photoRows.push(allPhotos.slice(i, i + 3));
   const edits = (order.history || []).filter((h) => h.action === 'edited');
-  const sigBox = (src, name) =>
-    src
-      ? `<img src="${src}" style="height: 60px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;" />`
-      : `<div style="height: 44px; border-bottom: 1px solid #94a3b8; font-size: 11px; color: #64748b; display: flex; align-items: flex-end; padding-bottom: 4px;">_______________________ / ${esc(name)}</div>`;
+  const [stBg, stFg] = STATUS_PDF[order.status] || STATUS_PDF.accepted;
+  const km = (v) => Number(v || 0).toLocaleString('ru-RU');
+  let sec = 0;
+  const heading = (title, extra = '') => {
+    sec += 1;
+    return `<div style="display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px;">
+      <span style="font-size: 11px; font-weight: 800; color: ${C.red}; letter-spacing: 1px;">${String(sec).padStart(2, '0')}</span>
+      <span style="font-size: 11px; font-weight: 800; color: ${C.blue}; letter-spacing: 1.6px; text-transform: uppercase;">${title}</span>
+      <span style="flex: 1; height: 1px; background: ${C.line}; align-self: center;"></span>
+      ${extra ? `<span style="font-size: 10px; color: ${C.muted};">${extra}</span>` : ''}
+    </div>`;
+  };
+  const label = (t) => `<div style="font-size: 8.5px; font-weight: 700; color: ${C.faint}; letter-spacing: 1.1px; text-transform: uppercase; margin-bottom: 3px;">${t}</div>`;
+  const kv = (k, v, opts = {}) =>
+    `<div style="display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid ${C.line}; font-size: 11px;">
+      <span style="color: ${C.muted};">${k}</span><span style="font-weight: 700; color: ${opts.color || C.ink}; text-align: right;">${v}</span>
+    </div>`;
+  const box = (checked, color = C.green) =>
+    `<span style="display: block; width: 14px; height: 14px; flex-shrink: 0; box-sizing: border-box; border-radius: 3px; border: 1.5px solid ${checked ? color : C.faint}; background: ${checked ? color : '#fff'}; margin-top: 1px;">${
+      checked ? `<svg width="11" height="11" viewBox="0 0 12 12" style="display: block;"><path d="M2.5 6.2 L5 8.6 L9.6 3.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''
+    }</span>`;
+  const sigCell = (role, name, src) => `
+    <div>
+      ${label(role)}
+      <div style="height: 58px; border-bottom: 1px solid ${C.ink}; display: flex; align-items: flex-end; justify-content: center;">
+        ${src ? `<img src="${src}" style="max-height: 56px; max-width: 100%;" />` : ''}
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: ${C.muted}; margin-top: 3px;"><span>подпись</span><span>${esc(name || '')}</span></div>
+    </div>`;
+
+  // Ключевые реквизиты в «паспорте» автомобиля
+  const keys = { '1': '1', '2': '2', '3+': '3 и более' };
+  const spec = [
+    ['Клиент', order.clientName],
+    ['Телефон', order.clientPhone],
+    ['VIN', order.vin],
+    ['СТС', order.sts],
+    ['Цвет / год', [order.color, order.year].filter(Boolean).join(' · ')],
+    ['Ключей передано', keys[order.keysCount] || order.keysCount],
+    ['Заказ-наряд 1С', order.order1c],
+    ['Место стоянки', order.parkingSpot],
+  ].filter(([, v]) => v);
 
   return `
-    <div style="width: 794px; background: #ffffff; color: #0f172a; font-family: Arial, Helvetica, sans-serif; line-height: 1.4; padding: 28px 32px; box-sizing: border-box;">
-      <div class="pdf-block" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 14px; margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; gap: 14px;">
-          <svg width="118" height="44" viewBox="0 0 216 80" xmlns="http://www.w3.org/2000/svg">${LOGO_GEARS}</svg>
-          <div>
-            <div style="font-size: 19px; font-weight: 900; font-style: italic; line-height: 1.1;"><span style="color: #1B3679;">ГЛАВНАЯ</span> <span style="color: #D9381E;">ДЕТАЛЬ</span></div>
-            <div style="font-size: 11px; color: #475569; margin-top: 2px;">многофункциональный технический центр</div>
+    <div style="width: 794px; background: #ffffff; color: ${C.ink}; font-family: ${ACT_FONT}; line-height: 1.4; padding: 34px 40px 30px; box-sizing: border-box;">
+
+      <!-- Шапка -->
+      <div class="pdf-block">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <svg width="96" height="36" viewBox="0 0 216 80" xmlns="http://www.w3.org/2000/svg">${LOGO_GEARS}</svg>
+            <div>
+              <div style="font-size: 20px; font-weight: 800; font-style: italic; line-height: 1; letter-spacing: 0.3px;"><span style="color: ${C.blue};">ГЛАВНАЯ</span> <span style="color: ${C.red};">ДЕТАЛЬ</span></div>
+              <div style="font-size: 10px; color: ${C.muted}; margin-top: 4px; letter-spacing: 0.4px;">${esc(CFG.companyLegalName || 'многофункциональный технический центр')}</div>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 9px; font-weight: 800; color: ${C.muted}; letter-spacing: 1.6px; text-transform: uppercase;">Акт приёма-передачи и осмотра ТС</div>
+            <div style="font-size: 24px; font-weight: 800; color: ${C.blue}; line-height: 1.15; margin-top: 2px;">№ ${esc(orderNo(order))}</div>
+            <div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center; margin-top: 4px; font-size: 10px; color: ${C.muted};">
+              <span>от ${esc(fmtDate(inAt(order)).split(',')[0])}${order.version > 1 ? ` · ред. ${order.version}` : ''}</span>
+              <span style="display: inline-block; background: ${stBg}; color: ${stFg}; font-weight: 800; padding: 1px 8px 2px; line-height: 1.4; border-radius: 999px;">${esc(STATUSES[order.status]?.label || '')}</span>
+            </div>
           </div>
         </div>
-        <div style="text-align: right;">
-          <div style="font-size: 13px; font-weight: 800;">АКТ ОСМОТРА ТС № ${esc(orderNo(order))}${order.version > 1 ? ` (ред. ${order.version})` : ''}</div>
-          <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Статус: ${esc(STATUSES[order.status]?.label || '')}</div>
-          ${order.order1c ? `<div style="font-size: 11px; color: #64748b;">Заказ-наряд 1С: ${esc(order.order1c)}</div>` : ''}
-        </div>
+        <div style="display: flex; height: 3px; margin: 14px 0 18px; border-radius: 2px; overflow: hidden;"><i style="flex: 4; background: ${C.blue};"></i><i style="flex: 1; background: ${C.red};"></i></div>
       </div>
 
-      <div class="pdf-block" style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;">
-        <div>
-          <div style="font-size: 16px; font-weight: 800;">${esc(order.carModel)}</div>
-          <div style="font-size: 12px; color: #334155; margin-top: 3px;">Клиент: <b>${esc(order.clientName)}</b> ${order.clientPhone ? `• Тел.: ${esc(order.clientPhone)}` : ''}</div>
-        </div>
-        <div style="background: #ffffff; border: 2px solid #0f172a; border-radius: 6px; padding: 5px 12px; font-family: 'Courier New', monospace; font-size: 15px; font-weight: 800;">${esc(order.plate)}</div>
-      </div>
-
-      <div class="pdf-block" style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 14px;">
-        <div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px;">
-          <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">Обращение клиента</div>
-          <div style="font-size: 12px; color: #0f172a;">${esc(order.complaint || '—')}</div>
-          ${order.requestedWorks ? `<div style="font-size: 11.5px; color: #334155; margin-top: 4px;"><b>Запрошенные работы:</b> ${esc(order.requestedWorks)}</div>` : ''}
-        </div>
-        <div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px;">
-          ${orderInfoRows(order)
-            .map(([k, v]) => `<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 2px 0;"><span style="color: #64748b;">${k}</span><b style="text-align: right;">${esc(v)}</b></div>`)
-            .join('') || '<div style="font-size: 11px; color: #64748b;">—</div>'}
-        </div>
-      </div>
-
-      <div class="pdf-block" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
-        <div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px;">
-          <div style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase; margin-bottom: 6px;">1. Приемка автомобиля (Вход)</div>
-          <div style="font-size: 12px; color: #334155;">Дата и время: <b>${esc(fmtDate(inAt(order)))}</b></div>
-          <div style="font-size: 12px; color: #334155;">Мастер-приемщик: <b>${esc(order.checkIn.advisor)}</b></div>
-          <div style="font-size: 13px; margin-top: 6px;">Пробег: <b>${Number(order.checkIn.mileage).toLocaleString('ru-RU')} км</b> • Топливо: <b>${esc(order.checkIn.fuel)}</b></div>
-          <div style="font-size: 12px; color: #334155; margin-top: 3px;">Кузов: ${order.checkIn.cleanliness === 'clean' ? 'Чистый' : 'Грязный (осмотр ЛКП затруднен)'}</div>
-          <div style="font-size: 12px; color: #334155; margin-top: 3px;">Индикаторы приборки: <b>${esc(warningsText(order))}</b></div>
-        </div>
-        <div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px;">
-          <div style="font-size: 11px; font-weight: 800; color: ${isReleased ? '#047857' : '#64748b'}; text-transform: uppercase; margin-bottom: 6px;">2. Выдача автомобиля (Выход)</div>
-          ${
-            isReleased
-              ? `<div style="font-size: 12px; color: #334155;">Дата и время: <b>${esc(fmtDate(outAt(order)))}</b></div>
-                 <div style="font-size: 12px; color: #334155;">Выдал мастер: <b>${esc(order.checkOut.advisor)}</b></div>
-                 <div style="font-size: 13px; margin-top: 6px;">Пробег на выходе: <b>${Number(order.checkOut.mileage).toLocaleString('ru-RU')} км</b> (+${order.checkOut.mileage - order.checkIn.mileage} км)</div>`
-              : `<div style="font-size: 12px; color: #64748b; margin-top: 16px;">Автомобиль находится в техническом центре.</div>`
-          }
-        </div>
-      </div>
-
-      <div class="pdf-block" style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
-        <div style="font-size: 12px; font-weight: 800; margin-bottom: 8px;">Состояние кузова и зафиксированные дефекты (${defectEntries.length})</div>
-        <div style="display: flex; gap: 16px; align-items: flex-start;">
-          <div style="width: 145px; flex-shrink: 0; text-align: center;">
-            ${renderCarSvg(order.checkIn.defects, false, order.checkOut?.newDefects || {}).replace('class="w-48 h-auto select-none drop-shadow-xl"', 'style="width: 135px; height: auto;"')}
+      <!-- Паспорт автомобиля -->
+      <div class="pdf-block" style="background: ${C.paper}; border-radius: 14px; padding: 18px 20px; margin-bottom: 22px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+          <div style="min-width: 0;">
+            ${label('Автомобиль')}
+            <div style="font-size: 22px; font-weight: 800; line-height: 1.15;">${esc(order.carModel)}</div>
           </div>
-          <div style="flex: 1;">
+          ${plateHtml(order.plate, 1.1)}
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #dfe5ee;">
+          ${spec
+            .map(([k, v]) => `<div style="min-width: 0;">${label(k)}<div style="font-size: 11.5px; font-weight: 700; word-break: break-all;">${esc(v)}</div></div>`)
+            .join('')}
+        </div>
+      </div>
+
+      <!-- Обращение -->
+      <div class="pdf-block" style="margin-bottom: 22px;">
+        ${heading('Обращение клиента')}
+        <div style="font-size: 13px; line-height: 1.5;">${esc(order.complaint || '—')}</div>
+        ${order.requestedWorks ? `<div style="font-size: 11px; color: ${C.text}; margin-top: 6px;"><span style="color: ${C.muted};">Запрошенные работы:</span> ${esc(order.requestedWorks)}</div>` : ''}
+        ${
+          order.plannedAt
+            ? `<div style="font-size: 11px; color: ${C.text}; margin-top: 4px;"><span style="color: ${C.muted};">Плановая выдача:</span> <b style="color: ${isOverdue(order) ? C.red : C.ink};">${esc(fmtDate(order.plannedAt))}${isOverdue(order) ? ' — просрочено' : ''}</b></div>`
+            : ''
+        }
+      </div>
+
+      <!-- Вход / выход -->
+      <div class="pdf-block" style="margin-bottom: 22px;">
+        ${heading('Приёмка и выдача')}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div style="border: 1px solid ${C.line}; border-radius: 12px; overflow: hidden;">
+            <div style="background: ${C.blue}; color: #fff; padding: 7px 14px; font-size: 10px; font-weight: 800; letter-spacing: 1.4px;">ВХОД · ПРИЁМКА</div>
+            <div style="padding: 12px 14px;">
+              <div style="display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 6px;">
+                <div>${label('Пробег')}<div style="font-size: 20px; font-weight: 800; line-height: 1;">${km(order.checkIn.mileage)} <span style="font-size: 11px; color: ${C.muted};">км</span></div></div>
+                <div style="text-align: right;">${label('Топливо')}<div style="font-size: 11px; font-weight: 700;">${fuelGaugeHtml(order.checkIn.fuel)} <span style="margin-left: 4px;">${esc(order.checkIn.fuel)}</span></div></div>
+              </div>
+              ${kv('Дата и время', esc(fmtDate(inAt(order))))}
+              ${kv('Мастер-приёмщик', esc(order.checkIn.advisor))}
+              ${kv('Кузов', order.checkIn.cleanliness === 'clean' ? 'чистый' : 'грязный — осмотр ЛКП затруднён', { color: order.checkIn.cleanliness === 'clean' ? C.ink : C.amber })}
+              ${kv('Индикаторы на панели', esc(warningsText(order)), { color: order.checkIn.warningLights?.length ? C.red : C.green })}
+            </div>
+          </div>
+          <div style="border: 1px solid ${C.line}; border-radius: 12px; overflow: hidden;">
+            <div style="background: ${isReleased ? C.green : '#e2e8f0'}; color: ${isReleased ? '#fff' : C.muted}; padding: 7px 14px; font-size: 10px; font-weight: 800; letter-spacing: 1.4px;">ВЫХОД · ВЫДАЧА</div>
+            <div style="padding: 12px 14px;">
+              ${
+                isReleased
+                  ? `<div style="display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 6px;">
+                      <div>${label('Пробег')}<div style="font-size: 20px; font-weight: 800; line-height: 1;">${km(order.checkOut.mileage)} <span style="font-size: 11px; color: ${C.muted};">км</span></div></div>
+                      <div style="text-align: right;">${label('Пробег на СТО')}<div style="font-size: 13px; font-weight: 800; color: ${order.checkOut.mileage - order.checkIn.mileage > (CFG.mileageToleranceKm || 15) ? C.red : C.green};">+${km(order.checkOut.mileage - order.checkIn.mileage)} км</div></div>
+                    </div>
+                    ${kv('Дата и время', esc(fmtDate(outAt(order))))}
+                    ${kv('Выдал мастер', esc(order.checkOut.advisor))}
+                    ${kv('Время на СТО', esc(fmtDuration(parseDate(outAt(order)) - parseDate(inAt(order)))))}
+                    ${kv('Новые повреждения', newDefects.length ? `выявлено: ${newDefects.length}` : 'нет', { color: newDefects.length ? C.red : C.green })}`
+                  : `<div style="height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: ${C.muted}; font-size: 11px;">
+                      <div style="font-size: 12px; font-weight: 700; color: ${C.text};">Автомобиль в техническом центре</div>
+                      ${order.plannedAt ? `<div style="margin-top: 4px;">плановая выдача ${esc(fmtDate(order.plannedAt))}</div>` : ''}
+                    </div>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Кузов -->
+      <div class="pdf-block" style="margin-bottom: 22px;">
+        ${heading('Состояние кузова', defectEntries.length ? `зафиксировано дефектов: ${defectEntries.length}` : '')}
+        <div style="display: flex; gap: 22px; align-items: flex-start;">
+          <div style="width: 150px; flex-shrink: 0;">
+            ${renderCarSvg(order.checkIn.defects, false, order.checkOut?.newDefects || {}, { theme: 'light', style: 'width: 150px; height: auto; display: block;' })}
+            <div style="margin-top: 8px;">${defectLegendHtml(newDefects.length > 0)}</div>
+          </div>
+          <div style="flex: 1; min-width: 0;">
             ${
               defectEntries.length
-                ? `<table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-                    <thead><tr style="background: #f1f5f9; text-align: left;">
-                      <th style="padding: 6px 8px; border: 1px solid #cbd5e1;">Элемент кузова</th>
-                      <th style="padding: 6px 8px; border: 1px solid #cbd5e1;">Тип</th>
-                      <th style="padding: 6px 8px; border: 1px solid #cbd5e1;">Примечание</th>
+                ? `<table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                    <thead><tr>
+                      ${['№', 'Элемент', 'Дефект', 'Примечание']
+                        .map((h, i) => `<th style="text-align: left; padding: 0 8px 6px ${i ? '8px' : '0'}; font-size: 8.5px; letter-spacing: 1.1px; text-transform: uppercase; color: ${C.faint}; border-bottom: 1.5px solid ${C.ink};">${h}</th>`)
+                        .join('')}
                     </tr></thead>
                     <tbody>
                       ${defectEntries
                         .map(
-                          ([z, info]) => `<tr>
-                            <td style="padding: 6px 8px; border: 1px solid #cbd5e1; font-weight: 600;">${esc(CAR_ZONES[z]?.label || z)}</td>
-                            <td style="padding: 6px 8px; border: 1px solid #cbd5e1; font-weight: 700; color: #b45309;">${esc(info.type)}</td>
-                            <td style="padding: 6px 8px; border: 1px solid #cbd5e1; color: #334155;">${esc(info.comment || '—')}${info.addedOnEdit ? ' (добавлен при правке)' : ''}</td>
+                          ([z, info], i) => `<tr style="background: ${i % 2 ? C.paper : '#fff'};">
+                            <td style="padding: 7px 8px 7px 0; color: ${C.faint}; font-weight: 700; width: 22px;">${i + 1}</td>
+                            <td style="padding: 7px 8px; font-weight: 700;">${esc(CAR_ZONES[z]?.label || z)}</td>
+                            <td style="padding: 7px 8px;">${defectPill(info.type)}</td>
+                            <td style="padding: 7px 8px; color: ${C.text};">${esc(info.comment || '—')}${info.addedOnEdit ? ` <span style="color: ${C.amber};">· добавлен при правке</span>` : ''}</td>
                           </tr>`
                         )
                         .join('')}
                     </tbody>
                   </table>`
-                : `<div style="padding: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 12px; color: #166534; font-weight: 600;">Повреждений лакокрасочного покрытия и стекол при приемке не зафиксировано.</div>`
+                : `<div style="padding: 14px 16px; background: #f0fdf4; border-radius: 10px; font-size: 11.5px; color: #166534; font-weight: 700;">Повреждений ЛКП и стёкол при приёмке не зафиксировано.</div>`
             }
             ${
-              newDefectsOf(order).length
-                ? `<div style="margin-top: 8px; padding: 8px 10px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; font-size: 11.5px; color: #991b1b;">
-                    <b>Новые повреждения, выявленные при выдаче:</b>
-                    ${newDefectsOf(order).map(([z, info]) => `<div>• ${esc(CAR_ZONES[z]?.label || z)}: ${esc(info.type)}${info.comment ? ' — ' + esc(info.comment) : ''}</div>`).join('')}
+              newDefects.length
+                ? `<div style="margin-top: 12px; padding: 10px 12px; background: #fef2f2; border-left: 3px solid #ef4444; border-radius: 0 8px 8px 0; font-size: 11px; color: #7f1d1d;">
+                    <div style="font-weight: 800; margin-bottom: 3px;">Новые повреждения, выявленные при выдаче</div>
+                    ${newDefects.map(([z, info]) => `<div>${esc(CAR_ZONES[z]?.label || z)} — ${esc(info.type)}${info.comment ? `: ${esc(info.comment)}` : ''}</div>`).join('')}
                   </div>`
                 : ''
             }
@@ -3819,71 +3996,104 @@ function buildCleanA4PdfHtml(order) {
         </div>
       </div>
 
-      <div class="pdf-block" style="display: grid; grid-template-columns: ${isReleased ? '1fr 1fr' : '1fr'}; gap: 12px; margin-bottom: 14px;">
-        <div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px;">
-          <div style="font-size: 12px; font-weight: 800; margin-bottom: 6px;">Салон и комплектация при приеме</div>
-          ${INTERIOR_ITEMS.map((item) => {
-            const st = order.checkIn.interior?.[item.id] || { status: 'ok', note: '' };
-            return `<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 4px 0; border-bottom: 1px solid #f1f5f9;">
-              <span style="color: #334155;">${item.label}</span>
-              <span style="font-weight: 700; color: ${st.status === 'ok' ? '#047857' : '#b45309'}; text-align: right;">${st.status === 'ok' ? 'ОК' : esc(st.note || 'Замечание')}</span>
-            </div>`;
-          }).join('')}
+      <!-- Салон / контроль качества -->
+      <div class="pdf-block" style="display: grid; grid-template-columns: ${isReleased ? '1fr 1fr' : '1fr'}; gap: 22px; margin-bottom: 22px;">
+        <div>
+          ${heading('Салон и комплектация')}
+          <div style="display: grid; grid-template-columns: ${isReleased ? '1fr' : '1fr 1fr'}; column-gap: 22px;">
+            ${INTERIOR_ITEMS.map((item) => {
+              const st = order.checkIn.interior?.[item.id] || { status: 'ok', note: '' };
+              const ok = st.status === 'ok';
+              return `<div style="display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid ${C.line}; font-size: 11px;">
+                <span style="color: ${C.text};">${item.label}</span>
+                <span style="font-weight: 700; color: ${ok ? C.green : C.amber}; text-align: right; white-space: nowrap;">${dotSvg(ok ? C.green : C.amber, 6)}${ok ? 'в норме' : esc(st.note || 'замечание')}</span>
+              </div>`;
+            }).join('')}
+          </div>
         </div>
         ${
           isReleased
-            ? `<div style="border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px;">
-                <div style="font-size: 12px; font-weight: 800; color: #047857; margin-bottom: 6px;">Контроль качества при выдаче</div>
-                ${CHECKOUT_QUESTIONS.map((q) => `<div style="font-size: 11.5px; padding: 3px 0;">${order.checkOut.checklist?.[q.id] ? '☑' : '☐'} ${q.label}</div>`).join('')}
-                ${order.checkOut.comment ? `<div style="font-size: 11.5px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #e2e8f0;"><b>Примечание:</b> ${esc(order.checkOut.comment)}</div>` : ''}
+            ? `<div>
+                ${heading('Контроль при выдаче')}
+                ${CHECKOUT_QUESTIONS.map((q) => {
+                  const ok = order.checkOut.checklist?.[q.id];
+                  return `<div style="display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid ${C.line}; font-size: 11px; color: ${ok ? C.ink : C.red};">${box(ok)}<span>${q.label}</span></div>`;
+                }).join('')}
+                ${order.checkOut.comment ? `<div style="font-size: 11px; margin-top: 8px; color: ${C.text};"><span style="color: ${C.muted};">Комментарий мастера:</span> ${esc(order.checkOut.comment)}</div>` : ''}
               </div>`
             : ''
         }
       </div>
 
-      <div class="pdf-block" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #f8fafc;">
-        <div>
-          <div style="font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px;">Автомобиль сдал (подпись клиента при приеме):</div>
-          ${sigBox(order.checkIn.signature, order.clientName)}
-        </div>
-        <div>
-          <div style="font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px;">Автомобиль получил, претензий не имею:</div>
-          ${sigBox(order.checkOut?.signature, order.clientName)}
-        </div>
-      </div>
-
-      <div class="pdf-block" style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 14px; padding: 10px 12px; border: 1px solid #94a3b8; border-radius: 8px;">
-        <div style="width: 18px; height: 18px; flex-shrink: 0; border: 2px solid #0f172a; border-radius: 3px; font-size: 14px; line-height: 14px; text-align: center; font-weight: 900; color: #047857;">${order.consent?.given ? '✓' : ''}</div>
-        <div style="font-size: 10.5px; color: #334155;">
-          <b style="color: #0f172a;">Клиент ${order.consent?.given ? 'дал' : 'НЕ оформлял'} согласие на обработку персональных данных</b>${
-            order.consent?.given ? ` — ${esc(fmtDate(order.consent.at))}, ред. ${esc(order.consent.version || '')}` : ''
-          }<br/>${esc(order.consent?.text || consentText())}
-        </div>
-      </div>
-
       ${
         edits.length
-          ? `<div class="pdf-block" style="font-size: 10.5px; color: #334155; margin-bottom: 14px; padding: 8px 10px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px;">
-              <b>Акт изменялся (${edits.length}):</b>
+          ? `<div class="pdf-block" style="margin-bottom: 22px;">
+              ${heading('Изменения акта', `всего: ${edits.length}`)}
               ${edits
-                .map((h) => `<div style="margin-top: 3px;">${esc(fmtDate(h.at))}, ${esc(h.byName)} — ${esc(h.reason)}: ${(h.changes || []).map((c) => `${esc(c.field)}: «${esc(c.from || '—')}» → «${esc(c.to || '—')}»`).join('; ')}</div>`)
+                .map(
+                  (h) => `<div style="font-size: 10.5px; color: ${C.text}; padding: 6px 0 6px 10px; border-left: 2px solid ${C.amber}; margin-bottom: 6px;">
+                    <div style="color: ${C.muted};">${esc(fmtDate(h.at))} · ${esc(h.byName)} · ${esc(h.reason)}</div>
+                    ${(h.changes || []).map((c) => `<div>${esc(c.field)}: <s style="color: ${C.faint};">${esc(c.from || '—')}</s> → <b>${esc(c.to || '—')}</b></div>`).join('')}
+                  </div>`
+                )
                 .join('')}
             </div>`
           : ''
       }
 
+      <!-- Согласие ПДн -->
+      <div class="pdf-block" style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 22px; padding: 12px 14px; background: ${C.paper}; border-radius: 10px;">
+        ${box(order.consent?.given, C.blue)}
+        <div style="font-size: 9.5px; color: ${C.text}; line-height: 1.45;">
+          <div style="font-size: 11px; font-weight: 800; color: ${C.ink}; margin-bottom: 2px;">
+            ${order.consent?.given ? 'Согласие на обработку персональных данных получено' : 'Согласие на обработку персональных данных не оформлялось'}${
+              order.consent?.given ? `<span style="font-weight: 600; color: ${C.muted};"> · ${esc(fmtDate(order.consent.at))} · ред. ${esc(order.consent.version || '')}</span>` : ''
+            }
+          </div>
+          ${esc(order.consent?.text || consentText())}
+        </div>
+      </div>
+
+      <!-- Подписи -->
+      <div class="pdf-block" style="margin-bottom: 12px;">
+        ${heading('Подписи сторон')}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px;">
+          <div>
+            <div style="font-size: 10.5px; font-weight: 800; color: ${C.blue}; margin-bottom: 8px;">При приёмке</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              ${sigCell('Автомобиль сдал', order.clientName, order.checkIn.signature)}
+              ${sigCell('Автомобиль принял', order.checkIn.advisor, '')}
+            </div>
+          </div>
+          <div>
+            <div style="font-size: 10.5px; font-weight: 800; color: ${C.green}; margin-bottom: 8px;">При выдаче <span style="font-weight: 600; color: ${C.muted};">· претензий к состоянию автомобиля не имею</span></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              ${sigCell('Автомобиль выдал', order.checkOut?.advisor || '', '')}
+              ${sigCell('Автомобиль получил', order.clientName, order.checkOut?.signature)}
+            </div>
+          </div>
+        </div>
+        <div style="margin-top: 14px; font-size: 9px; color: ${C.faint}; display: flex; justify-content: space-between;">
+          <span>Фотографии содержат неизменяемый штамп даты, времени и госномера.</span>
+          <span>Сформировано ${esc(fmtDate(new Date()))}</span>
+        </div>
+      </div>
+
       ${
         photoRows.length
-          ? `<div style="margin-top: 6px;">
-              <div class="pdf-block" style="font-size: 12px; font-weight: 800; margin-bottom: 8px;">Фотофиксация осмотра (${allPhotos.length} фото)</div>
+          ? `<div style="margin-top: 18px;">
+              <div class="pdf-block">${heading('Фотофиксация', `${allPhotos.length} фото`)}</div>
               ${photoRows
                 .map(
-                  (row) => `<div class="pdf-block" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  (row, ri) => `<div class="pdf-block" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px;">
                     ${row
                       .map(
-                        (p) => `<div style="border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
-                          <img src="${p.src}" style="width: 100%; height: 200px; object-fit: cover; display: block;" />
-                          <div style="padding: 5px 8px; font-size: 11px; font-weight: 700; color: #1e293b; background: #f8fafc; border-top: 1px solid #e2e8f0;">${esc(p.label)}</div>
+                        (p, ci) => `<div>
+                          <img src="${p.src}" style="width: 100%; height: 160px; object-fit: cover; display: block; border-radius: 8px; background: ${C.paper};" />
+                          <div style="display: flex; gap: 6px; align-items: baseline; margin-top: 5px; font-size: 10px;">
+                            <span style="font-weight: 800; color: ${C.red};">${ri * 3 + ci + 1}</span>
+                            <span style="font-weight: 700; color: ${/НОВОЕ/.test(p.label) ? C.red : C.text};">${esc(p.label)}</span>
+                          </div>
                         </div>`
                       )
                       .join('')}
@@ -3900,6 +4110,8 @@ async function generateActPdfBlob(order) {
   if (!order || !window.html2canvas || !window.jspdf) return null;
   if (document.fonts && document.fonts.ready) {
     try {
+      // Подгружаем нужные начертания шрифта до снимка документа
+      await Promise.all(['400', '600', '700', '800'].map((w) => document.fonts.load(`${w} 12px RotondaC, Nunito`, 'АаZz')));
       await document.fonts.ready;
     } catch (e) {}
   }
@@ -3927,7 +4139,12 @@ async function generateActPdfBlob(order) {
       return { top: r.top - containerRect.top, bottom: r.bottom - containerRect.top };
     });
 
-    const canvas = await window.html2canvas(rootEl, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    // Tailwind preflight делает img блочными, и html2canvas, измеряя базовую линию шрифта
+    // своим служебным <img> прямо в документе, сдвигает весь текст вниз. На время снимка возвращаем inline.
+    const metricsFix = document.createElement('style');
+    metricsFix.textContent = 'body > div > img { display: inline !important; }';
+    document.head.appendChild(metricsFix);
+    const canvas = await window.html2canvas(rootEl, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }).finally(() => metricsFix.remove());
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -3971,6 +4188,14 @@ async function generateActPdfBlob(order) {
       sCtx.drawImage(canvas, 0, Math.round(topPx * canvasScale), canvas.width, slice.height, 0, 0, canvas.width, slice.height);
       if (i > 0) pdf.addPage();
       pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, contentWidthMm, hPx * pxToMm);
+    }
+    // Номера страниц в нижнем поле (латиница/цифры — встроенный шрифт jsPDF)
+    const pages = pdf.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      pdf.setPage(p);
+      pdf.setFontSize(7);
+      pdf.setTextColor(148, 163, 184);
+      pdf.text(`${p} / ${pages}`, pageWidth - margin, pageHeight - 3.5, { align: 'right' });
     }
     return pdf.output('blob');
   } finally {
