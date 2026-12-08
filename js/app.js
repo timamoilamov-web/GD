@@ -791,6 +791,7 @@ function openProfileMenuModal() {
       : u.role === 'director'
       ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
       : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+  document.getElementById('profile-install-btn')?.classList.toggle('hidden', isStandalone());
   document.getElementById('profile-modal-info').innerHTML = `
     <div class="w-11 h-11 rounded-2xl ${roleCls} font-extrabold text-sm flex items-center justify-center shrink-0">${esc(getInitials(u.name))}</div>
     <div class="min-w-0">
@@ -931,6 +932,7 @@ function renderLogin() {
         </div>
       </div>
       ${DEMO ? renderDemoPins() : '<p class="text-center text-[10px] text-slate-600">Забыли PIN? Обратитесь к администратору техцентра.</p>'}
+      ${isStandalone() ? '' : `<button onclick="installApp()" class="mt-4 w-full h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs">📲 Установить на телефон</button>`}
     </div>`;
 }
 
@@ -1812,6 +1814,7 @@ function renderDashboard() {
   return `
     <div class="p-4 space-y-4">
       ${DEMO ? `<div class="text-[10px] font-bold text-center text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl py-1.5">ДЕМО-РЕЖИМ • данные вымышленные</div>` : ''}
+      ${installBannerHtml()}
       ${
         canSupervise()
           ? `<div class="grid ${isAdmin() ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
@@ -4374,6 +4377,147 @@ function render() {
     });
   }
 }
+
+// -------------------------------------------------------------------------
+// УСТАНОВКА НА РАБОЧИЙ СТОЛ (PWA)
+// Chrome/Android сам показывает предложение редко и один раз — поэтому своя кнопка.
+// iPhone (Safari) не предлагает установку никогда — показываем инструкцию.
+// -------------------------------------------------------------------------
+const INSTALL_HIDE_KEY = 'glavnaya_detal_install_hidden_v1';
+let deferredInstallPrompt = null;
+
+function isStandalone() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function installPlatform() {
+  const ua = navigator.userAgent || '';
+  if (/Telegram|WhatsApp|Instagram|FBAN|FBAV|VKClient|OKApp|Viber/i.test(ua)) return 'inapp';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return /CriOS|FxiOS|EdgiOS|YaBrowser|OPiOS/.test(ua) ? 'ios-other' : 'ios-safari';
+  if (deferredInstallPrompt) return 'prompt';
+  if (/Android/.test(ua)) return /SamsungBrowser/.test(ua) ? 'samsung' : /YaBrowser/.test(ua) ? 'yandex' : 'android';
+  return 'desktop';
+}
+
+function installBannerHtml() {
+  if (isStandalone() || localStorage.getItem(INSTALL_HIDE_KEY)) return '';
+  return `<div class="flex items-center gap-3 bg-gradient-to-r from-blue-600/20 to-slate-900 border border-blue-500/40 rounded-2xl p-3">
+    <div class="text-2xl shrink-0">📲</div>
+    <div class="min-w-0 flex-1">
+      <div class="text-xs font-extrabold text-white">Установите приложение</div>
+      <div class="text-[11px] text-slate-400 leading-snug">Иконка на экране телефона, открывается без адресной строки</div>
+    </div>
+    <button onclick="installApp()" class="h-9 px-3 rounded-xl bg-blue-600 text-white font-extrabold text-[11px] shrink-0">Установить</button>
+    <button onclick="hideInstallBanner()" class="w-7 h-7 rounded-lg text-slate-500 shrink-0" aria-label="Скрыть">✕</button>
+  </div>`;
+}
+
+function hideInstallBanner() {
+  localStorage.setItem(INSTALL_HIDE_KEY, '1');
+  render();
+  showToast('Установить можно позже: меню профиля → «Установить на телефон»');
+}
+
+function copyAppLink() {
+  const link = location.origin + location.pathname;
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject())
+    .then(() => showToast('Ссылка скопирована'))
+    .catch(() => prompt('Скопируйте ссылку:', link));
+}
+
+async function installApp() {
+  if (isStandalone()) return showToast('Приложение уже установлено');
+  if (deferredInstallPrompt) {
+    const p = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    p.prompt();
+    try {
+      const { outcome } = await p.userChoice;
+      if (outcome === 'accepted') showToast('Готово! Иконка появится на рабочем столе');
+    } catch (e) {}
+    return;
+  }
+  const step = (n, html) => `<div class="flex gap-3 items-start"><span class="w-6 h-6 shrink-0 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center">${n}</span><div class="text-sm text-slate-200 leading-snug pt-0.5">${html}</div></div>`;
+  const shareIcon = `<span class="inline-flex align-middle mx-0.5"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V1M4.5 4.5 8 1l3.5 3.5"/><path d="M5 7H2.5v9.5h11V7H11"/></svg></span>`;
+  const copyBtn = `<button onclick="copyAppLink()" class="w-full h-11 rounded-2xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm">🔗 Скопировать ссылку</button>`;
+  const variants = {
+    'ios-safari': {
+      title: 'Установка на iPhone',
+      steps: [
+        `Нажмите кнопку «Поделиться» ${shareIcon} внизу экрана`,
+        'Пролистайте список и выберите <b>«На экран „Домой“»</b>',
+        'Нажмите <b>«Добавить»</b> — иконка появится на рабочем столе',
+      ],
+      note: 'iPhone не предлагает установку сам — только так, вручную через Safari.',
+    },
+    'ios-other': {
+      title: 'Установка на iPhone',
+      steps: [
+        'Откройте эту страницу в <b>Safari</b> — скопируйте ссылку кнопкой ниже и вставьте в Safari',
+        `В Safari нажмите «Поделиться» ${shareIcon} → <b>«На экран „Домой“»</b>`,
+        'Нажмите <b>«Добавить»</b>',
+      ],
+      note: 'В Chrome на iPhone тоже можно: значок «Поделиться» в адресной строке → «На экран „Домой“».',
+      extra: copyBtn,
+    },
+    inapp: {
+      title: 'Откройте в браузере',
+      steps: [
+        'Ссылка открыта внутри мессенджера — отсюда установить нельзя',
+        'Нажмите <b>⋮</b> или <b>···</b> в углу → <b>«Открыть в браузере»</b> (или скопируйте ссылку и вставьте в Chrome / Safari)',
+        'В браузере снова нажмите <b>«📲 Установить»</b>',
+      ],
+      extra: copyBtn,
+    },
+    android: {
+      title: 'Установка на Android',
+      steps: [
+        'Откройте меню браузера Chrome <b>⋮</b> (справа вверху)',
+        'Выберите <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b>',
+        'Подтвердите — иконка появится на рабочем столе',
+      ],
+      note: 'Если пунктов нет — откройте ссылку именно в Google Chrome.',
+      extra: copyBtn,
+    },
+    samsung: {
+      title: 'Установка (Samsung Internet)',
+      steps: ['Нажмите меню <b>≡</b> внизу экрана', 'Выберите <b>«Добавить страницу на»</b> → <b>«Главный экран»</b>', 'Подтвердите добавление'],
+    },
+    yandex: {
+      title: 'Установка (Яндекс Браузер)',
+      steps: ['Нажмите меню <b>⋮</b> рядом с адресной строкой', 'Выберите <b>«Добавить ярлык»</b> / <b>«На главный экран»</b>', 'Подтвердите добавление'],
+      note: 'Надёжнее всего установка работает в Google Chrome.',
+      extra: copyBtn,
+    },
+    desktop: {
+      title: 'Установка на компьютер',
+      steps: [
+        'В Chrome или Edge нажмите значок установки <b>⊕</b> в правой части адресной строки',
+        'Или меню <b>⋮</b> → <b>«Сохранить и поделиться» → «Установить страницу как приложение»</b>',
+      ],
+    },
+  };
+  const v = variants[installPlatform()] || variants.android;
+  openSheet(`
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-white">📲 ${v.title}</h3>
+      <button onclick="closeSheet()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400">✕</button>
+    </div>
+    <div class="space-y-3">${v.steps.map((t, i) => step(i + 1, t)).join('')}</div>
+    ${v.note ? `<div class="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-2.5">${v.note}</div>` : ''}
+    ${v.extra || ''}`);
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); // своё приглашение вместо системного мини-баннера
+  deferredInstallPrompt = e;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  showToast('Приложение установлено');
+  if (state.currentUser) render();
+});
 
 function registerServiceWorker() {
   const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
