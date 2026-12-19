@@ -1,6 +1,6 @@
 // Service Worker «ГЛАВНАЯ ДЕТАЛЬ»: офлайн-работа и уведомления.
 // При каждом обновлении файлов на хостинге увеличивайте CACHE_VERSION.
-const CACHE_VERSION = 'gd-v9';
+const CACHE_VERSION = 'gd-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -54,6 +54,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
   // Боевой воркер не трогает тестовую копию
   if (!IS_TEST_SCOPE && url.href.startsWith(SCOPE + 'test/')) return;
+  // Приложение магазина «Смена» (папка shop/) обслуживает свой воркер
+  if (url.href.startsWith(SCOPE + 'shop/')) return;
   event.respondWith(
     // no-cache: всегда спрашиваем сервер о свежей версии (GitHub Pages разрешает кэш на 10 минут)
     fetch(req, { cache: 'no-cache' })
