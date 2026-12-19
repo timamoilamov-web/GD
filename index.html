@@ -1,248 +1,27 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
-  <meta name="application-name" content="ГЛАВНАЯ ДЕТАЛЬ" />
-  <meta name="apple-mobile-web-app-title" content="ГЛАВНАЯ ДЕТАЛЬ" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>Смена — график и поручения</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <title>ГЛАВНАЯ ДЕТАЛЬ — многофункциональный технический центр</title>
-  <!-- Все стили и библиотеки локальные: приложение не зависит от внешних CDN -->
-  <link rel="stylesheet" href="css/app.css" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="app.css" />
 </head>
-<body class="min-h-screen flex justify-center bg-[#04070d]">
-
-  <!-- Мобильный контейнер (на десктопе центрируется в рамке смартфона, на телефоне на весь экран) -->
-  <div id="app-shell" class="w-full max-w-[430px] min-h-screen bg-slate-950 sm:border-x sm:border-slate-800/80 sm:shadow-2xl flex flex-col relative overflow-x-hidden">
-
-    <!-- ВЕРХНЯЯ ПАНЕЛЬ (HEADER) -->
-    <header id="app-header" class="hidden sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 px-3.5 py-2.5 no-print">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="navigateTo('dashboard')">
-          <div class="shrink-0 bg-white rounded-xl px-1.5 py-1 shadow-md border border-slate-200 flex items-center justify-center">
-            <svg id="header-logo" class="w-[74px] h-[28px]" viewBox="0 0 216 80" xmlns="http://www.w3.org/2000/svg" aria-label="Логотип Главная Деталь"></svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1 font-black italic text-[13px] tracking-tight leading-none">
-              <span class="text-[#5c85e6]">ГЛАВНАЯ</span>
-              <span class="text-[#f04e32]">ДЕТАЛЬ</span>
-            </div>
-            <p class="text-[7.5px] sm:text-[8.5px] tracking-tighter text-slate-400 leading-tight mt-1 whitespace-nowrap">многофункциональный технический центр</p>
-          </div>
-        </div>
-
-        <div class="shrink-0 flex items-center gap-1.5">
-          <!-- Колокольчик: лента событий для директора и администратора -->
-          <button id="header-bell-btn" onclick="navigateTo('monitor')" title="Лента событий" class="hidden relative w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 transition border border-slate-700/80 text-slate-200 items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-            </svg>
-            <span id="header-bell-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center"></span>
-          </button>
-
-          <!-- Админ-панель -->
-          <button id="header-admin-btn" onclick="navigateTo('admin')" title="Админ-панель" class="hidden relative w-9 h-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 transition border border-amber-500/40 text-amber-400 items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-            </svg>
-            <span id="header-admin-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center"></span>
-          </button>
-
-          <button id="advisor-btn" onclick="openProfileMenuModal()" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 transition border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-left">
-            <div class="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold text-emerald-400" id="advisor-initials"></div>
-            <div class="leading-tight">
-              <div class="text-[8.5px] text-slate-400" id="advisor-role-badge"></div>
-              <div class="text-[11px] font-semibold text-slate-100 truncate max-w-[68px]" id="advisor-name"></div>
-            </div>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- ОСНОВНОЙ КОНТЕНТ ПРИЛОЖЕНИЯ (рендерится из js/app.js) -->
-    <main id="main-content" class="flex-1 pb-28">
-      <div class="p-8 text-center text-sm text-slate-400">Загрузка…</div>
-    </main>
-
-    <!-- НИЖНЕЕ МЕНЮ РАЗДЕЛОВ (js/team.js → updateTabBar) -->
-    <nav id="tab-bar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] h-[60px] bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-30 flex no-print" style="padding-bottom: env(safe-area-inset-bottom);">
-        <button data-tab="dashboard" onclick="goTab('dashboard')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16h14M6.5 16l1.4-5.2A2 2 0 0 1 9.8 9.3h4.4a2 2 0 0 1 1.9 1.5L17.5 16"/><path d="M4 16v2.5a.5.5 0 0 0 .5.5H6a.5.5 0 0 0 .5-.5V18h11v.5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5V16l-1-1.5"/><circle cx="7.5" cy="16" r=".6"/><circle cx="16.5" cy="16" r=".6"/></svg>
-          <span class="text-[10px] font-bold">Авто</span>
-        </button>
-        <button data-tab="schedule" onclick="goTab('schedule')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13h2M14 13h2M8 16.5h2"/></svg>
-          <span class="text-[10px] font-bold">График</span><span id="tab-badge-schedule" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">!</span>
-        </button>
-        <button data-tab="tasks" onclick="goTab('tasks')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-          <span class="text-[10px] font-bold">Задачи</span><span id="tab-badge-tasks" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center"></span>
-        </button>
-        <button data-tab="posts" onclick="goTab('posts')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg>
-          <span class="text-[10px] font-bold">Посты</span>
-        </button>
-        <button data-tab="more" onclick="goTab('more')" class="relative flex-1 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>
-          <span class="text-[10px] font-bold">Ещё</span><span id="tab-badge-more" class="hidden absolute -top-0.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">!</span>
-        </button>
-    </nav>
-
-    <!-- ПЛАВАЮЩАЯ НИЖНЯЯ КНОПКА НА ГЛАВНОМ ЭКРАНЕ -->
-    <div id="bottom-cta-bar" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] p-4 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent z-20 no-print">
-      <button onclick="startNewCheckIn()" class="w-full h-14 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] transition-all text-slate-950 font-extrabold text-base shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2.5">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-        </svg>
-        <span>Новая приемка (Вход)</span>
-      </button>
-    </div>
-
-    <!-- МОДАЛЬНОЕ ОКНО ПРОФИЛЯ / СМЕНЫ СОТРУДНИКА -->
-    <div id="profile-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4 no-print">
-      <div class="w-full max-w-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold text-white">Текущая смена</h3>
-          <button onclick="closeProfileMenuModal()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
-        </div>
-        <div id="profile-modal-info" class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center gap-3"></div>
-        <div class="space-y-2">
-          <button onclick="closeProfileMenuModal(); navigateTo('changepin');" class="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm">
-            🔑 Сменить свой PIN-код
-          </button>
-          <button id="profile-install-btn" onclick="closeProfileMenuModal(); installApp();" class="w-full h-12 rounded-2xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 text-blue-300 font-bold text-sm">
-            📲 Установить на телефон
-          </button>
-          <button id="profile-admin-link" onclick="closeProfileMenuModal(); navigateTo('admin');" class="hidden w-full h-12 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-sm">
-            ⚙️ Админ-панель
-          </button>
-          <button onclick="logoutStaff()" class="w-full h-12 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-400 font-bold text-sm">
-            🔒 Завершить смену / Сменить сотрудника
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ СОТРУДНИКА -->
-    <div id="staff-form-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4 no-print">
-      <div class="w-full max-w-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 id="staff-modal-title" class="text-lg font-bold text-white">Новый сотрудник</h3>
-          <button onclick="closeStaffFormModal()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
-        </div>
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Имя и фамилия сотрудника *</label>
-            <input id="staff-input-name" type="text" placeholder="Например: Виктор Смирнов" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Должность *</label>
-            <select id="staff-input-position" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
-              <option value="Мастер-приемщик">Мастер-приемщик</option>
-              <option value="Старший мастер-приемщик">Старший мастер-приемщик</option>
-              <option value="Мастер кузовного цеха">Мастер кузовного цеха</option>
-              <option value="Контролер ОТК / Выдача">Контролер ОТК / Выдача</option>
-              <option value="Директор">Директор</option>
-              <option value="Руководитель СТО">Руководитель СТО</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Права доступа *</label>
-            <select id="staff-input-role" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
-              <option value="advisor">Приемщик — приёмка и выдача авто</option>
-              <option value="mechanic">Механик — посты, задачи, свой график и зарплата</option>
-              <option value="staff">Сотрудник — задачи, свой график и зарплата</option>
-              <option value="director">Директор — лента событий и работа мастеров (просмотр)</option>
-              <option value="admin">Администратор — всё + сотрудники и одобрение правок</option>
-            </select>
-          </div>
-          <div>
-            <label id="staff-input-pin-label" class="block text-xs text-slate-400 mb-1">Временный PIN-код (4 цифры) *</label>
-            <input id="staff-input-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 font-mono font-bold text-base tracking-widest text-amber-400 placeholder-slate-600 focus:outline-none focus:border-amber-500" />
-            <p class="text-[10px] text-slate-500 mt-1">При первом входе сотрудник обязан сменить временный PIN на свой. Администратор PIN не видит.</p>
-          </div>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="closeStaffFormModal()" class="h-12 px-4 rounded-xl bg-slate-800 text-slate-300 text-sm font-bold">Отмена</button>
-          <button type="button" onclick="saveStaffMember()" class="flex-1 h-12 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">Сохранить сотрудника</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ДЕФЕКТА НА КУЗОВЕ -->
-    <div id="zone-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4 no-print">
-      <div class="w-full max-w-[400px] bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Повреждение элемента</span>
-          <button onclick="closeZoneModal()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-400 flex items-center justify-center">✕</button>
-        </div>
-        <h3 id="zone-modal-title" class="text-lg font-bold text-white mb-4"></h3>
-
-        <div class="grid grid-cols-2 gap-2 mb-4">
-          <button type="button" onclick="selectDefectType('Царапина')" class="defect-type-btn h-12 rounded-xl border border-slate-700 bg-slate-800/70 text-sm font-semibold text-slate-200 flex items-center justify-center gap-2" data-type="Царапина">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Царапина
-          </button>
-          <button type="button" onclick="selectDefectType('Вмятина')" class="defect-type-btn h-12 rounded-xl border border-slate-700 bg-slate-800/70 text-sm font-semibold text-slate-200 flex items-center justify-center gap-2" data-type="Вмятина">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Вмятина
-          </button>
-          <button type="button" onclick="selectDefectType('Скол')" class="defect-type-btn h-12 rounded-xl border border-slate-700 bg-slate-800/70 text-sm font-semibold text-slate-200 flex items-center justify-center gap-2" data-type="Скол">
-            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Скол
-          </button>
-          <button type="button" onclick="selectDefectType('Трещина')" class="defect-type-btn h-12 rounded-xl border border-slate-700 bg-slate-800/70 text-sm font-semibold text-slate-200 flex items-center justify-center gap-2" data-type="Трещина">
-            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span> Трещина
-          </button>
-        </div>
-
-        <div class="mb-3">
-          <label class="block text-xs text-slate-400 mb-1">Примечание (необязательно)</label>
-          <input id="zone-comment-input" type="text" placeholder="Например: глубокая до грунта, ~10 см" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-        </div>
-
-        <div class="mb-5">
-          <label class="block text-xs text-slate-400 mb-1.5">Фото повреждения крупным планом *</label>
-          <div id="zone-photo-preview-wrap" class="hidden mb-2 relative rounded-xl overflow-hidden border border-slate-700 h-32 bg-slate-950">
-            <img id="zone-photo-img" src="" alt="Фото дефекта" class="w-full h-full object-cover" />
-            <button type="button" onclick="clearZonePhoto()" class="absolute top-2 right-2 bg-slate-900/90 text-rose-400 text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-700">Переснять</button>
-          </div>
-          <label id="zone-photo-btn" class="h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-200 cursor-pointer">
-            <span>📷 Сфотографировать повреждение</span>
-            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleZonePhotoUpload(event)" />
-          </label>
-          <button type="button" id="zone-demo-photo-btn" onclick="attachDemoZonePhoto()" class="hidden mt-2 w-full h-9 rounded-xl bg-slate-800/60 border border-slate-700/80 text-[11px] font-semibold text-amber-400">+ Демо-фото</button>
-        </div>
-
-        <div class="flex gap-2">
-          <button type="button" id="zone-delete-btn" onclick="removeZoneDefect()" class="hidden h-12 px-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 text-sm font-bold">Очистить</button>
-          <button type="button" onclick="saveZoneDefect()" class="flex-1 h-12 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">Сохранить отметку</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- УНИВЕРСАЛЬНОЕ МОДАЛЬНОЕ ОКНО (запрос на изменение, решение админа, связь с клиентом) -->
-    <div id="sheet-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-4 no-print">
-      <div id="sheet-modal-body" class="w-full max-w-[400px] max-h-[92vh] overflow-y-auto no-scrollbar bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4"></div>
-    </div>
-
-    <!-- УВЕДОМЛЕНИЕ (TOAST) -->
-    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 no-print">
-      <div class="px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-[360px]">
-        <span id="toast-icon">✅</span>
-        <span id="toast-text"></span>
-      </div>
-    </div>
+<body>
+  <div id="root"></div>
+  <div id="sheet-wrap" class="sheet-wrap" hidden>
+    <div class="sheet-bg" data-act="closeSheet"></div>
+    <div id="sheet" class="sheet"></div>
   </div>
-
-  <script src="vendor/html2canvas.min.js"></script>
-  <script src="vendor/jspdf.umd.min.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/team.js"></script>
+  <div id="toasts" class="toasts"></div>
+  <script src="store.js"></script>
+  <script src="core.js"></script>
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

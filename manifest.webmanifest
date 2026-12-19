@@ -1,13 +1,12 @@
 {
-  "name": "ГЛАВНАЯ ДЕТАЛЬ — приёмка и выдача автомобилей",
+  "name": "Смена — график и поручения",
+  "short_name": "Смена",
   "id": "./",
-  "description": "Приёмка и выдача автомобилей: акты, фото, подписи",
-  "short_name": "Главная Деталь",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#05080f",
-  "theme_color": "#090d16",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "lang": "ru",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
